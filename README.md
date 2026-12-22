@@ -15,13 +15,19 @@ There are two ways to play:
 - **Original** is the game as remembered. You each hide two Life cards, and you win by destroying both of your opponent's.
 - **Standard** gives each player 40 life points, and you win by bringing your opponent to 0.
 
-New players can choose **Learn to play** or **Watch a demo** on the start screen. Both teach the Original rules. The full rules for both games are in [RULES.md](RULES.md).
+On a first visit, the start screen offers a short lesson and then a game against Peachy, the easy computer. Both use the Original rules, and there is a demo to watch too. The full rules for both games are in [RULES.md](RULES.md).
 
-You can play against the computer (Cautious, Balanced, Aggressive or Hard) or pass one device between two people.
+You can play against the computer or pass one device between two people. The computer has five characters: Peachy (easy), Mellow Apricot (cautious), Fruit Salad (balanced), Zesty (aggressive) and Sour Lemon (hard).
+
+## Playtesting
+
+When a game ends, choose **Send feedback** and answer three short questions. Your device's share menu then opens with your answers, the game's log and your screen size, and you choose who gets it. You can read all of it before you send it.
+
+The version number is on the start screen and in every log.
 
 ## Your saved games
 
-The game keeps logs of your recent games in your own browser and sends nothing anywhere. To read or download them, choose **Export** beside the battle log, then **All saved games**. Clearing your browser's data for this site deletes them.
+The game keeps logs of your recent games in your own browser and sends nothing anywhere, unless you choose to share your feedback. To read or download them, choose **Export** beside the battle log, then **All saved games**. Clearing your browser's data for this site deletes them.
 
 ## Running your own copy
 

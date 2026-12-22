@@ -361,6 +361,13 @@ body.dark .scrim{background:rgba(0,0,0,.6)}
 body.dark .refcard,body.dark .setrow{border-color:#4a3424}
 body.dark select,body.dark input[type=text]{background:#1d140d;color:var(--ink)}
 body.dark .kbd,body.dark .note{color:var(--muted)}
+.btn.big{min-height:52px;font-size:18px;width:100%}
+.ver{text-align:center;margin-top:10px}
+.linkbtn{background:none;border:0;padding:6px 2px;font:inherit;font-weight:700;color:inherit;text-decoration:underline;cursor:pointer}.names label[hidden]{display:none}.welcome{text-align:center}.welcome h3{font-size:26px}.welcome .btn{width:100%;margin-top:10px}
+.fbask{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0 14px}
+.fb p{margin-top:12px}.fbrow{display:flex;gap:8px;margin-top:6px}.fbrow .btn{flex:1 1 0;min-height:46px;font-size:17px}
+.fb textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;border:2px solid var(--out);border-radius:10px;padding:8px;background:#fff;color:#222;margin-top:6px}
+.fbsend{display:flex;flex-direction:column;gap:8px;margin-top:14px}.fb pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;user-select:text}.fb summary{cursor:pointer;font-size:13px;padding:8px 0}
 .tutrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:8px 10px;border-radius:12px;background:rgba(247,223,76,.25);border:2px dashed rgba(91,46,12,.3)}
 .tutrow>span{font-weight:800;margin-right:auto}
 @media(max-width:600px){.tutrow{flex-wrap:nowrap;gap:6px;padding:6px}.tutrow>span{display:none}.tutrow .btn{flex:1 1 0;min-width:0;white-space:nowrap;padding:5px 6px;font-size:13px;min-height:36px}}
@@ -419,6 +426,7 @@ const RANKAB={1:'search',2:'flip',3:'mirror',11:'kamikaze',12:'fusion',13:'ladde
 function rl(r){return r===1?'A':r===11?'J':r===12?'Q':r===13?'K':String(r)}
 function parseCard(cid){const s=cid.slice(-1),r=cid.slice(0,-1);return{rank:r==='A'?1:r==='J'?11:r==='Q'?12:r==='K'?13:+r,suit:s}}
 
+const VERSION='1.1';// shown on the start screen and in every log: raise it with every change to the game
 const DEFAULTS={theme:'auto',lifeJack10:false,secondWind:false,handSwap:false,oweLock:false,upWait:'none',aceHidden:true,jackBeatsMirror:false,twoFaceUp:false,jackTrade:'off',speed:'normal',firstLifeSafe:false,mirrorAim:'mirrorLane',mirror2:'straight',retreat:false,mustAttack:false,twoRevealLife:false,setupTraps:false,lifeLossDraw:0,mirrorDiagonal:false,trapsSpent:false,queenNoAction:false,postDeploy:'traps',handNoChain:false,noPictureFusion:false,fusionEndsOnHit:false,showHelp:false,ladderCap:0,ladderBase:false,ladderEndsFusion:false,aceNoKing:false,ladderPierce:false,noFrontOverflow:false,reflectOverflow:false,switchUsesLane:false,jackAttackDies:false,catchUpDraw:false,handAttack:false,laneOnly:false,rows:false,firstTurn:'free',attackFirst:true,twoAttacks:true,switchEndsTurn:true,fusionKeep:false,lifePoints:0,lpDamage:'strength',lpOverflow:true,lpLadder:3,lpCap:0,mirrorChain:true,mirrorFromHand:true,setupFaceDown:true,pairFusion:true,chainCap:15,chainUncapped:true,deployAttack:false,queenSoldier:false,jackOffensive:false,jackFront:'ask',lifeAbility:'ask',defendFromHand:false,lifeCombat:'destroy',ladderReflect:'yes',ladderLane:'same',courtStrength:'10',actionsPerTurn:'many',twoTargets:'any',modeSwitch:true,aceAce:true,deckOut:'none'};
 const ORIGINAL={handSwap:'queen',oweLock:true,upWait:'card',jackBeatsMirror:true,twoFaceUp:true,jackTrade:'dies',mirrorAim:'angle',mirror2:'angle',retreat:'defence',mustAttack:'second',twoRevealLife:true,lifeCombat:'compare',setupTraps:true,mirrorDiagonal:true,trapsSpent:true,queenNoAction:true,pairFusion:false,fusionKeep:false,lifePoints:0,rows:false,deckOut:'reshuffle',deployAttack:true};// the game as remembered: 2 Life cards each
 const CLASSIC={postDeploy:'none',fusionEndsOnHit:true,reflectOverflow:true,firstTurn:'one',ladderPierce:true,fusionKeep:true,catchUpDraw:false,laneOnly:false,switchUsesLane:true,jackAttackDies:true,handAttack:true,catchUpDraw:false,rows:true,queenSoldier:true,lifePoints:40,lpDamage:'strength',lpOverflow:true,lpLadder:3,mirrorChain:true,mirrorFromHand:false,chainCap:15,setupFaceDown:true,pairFusion:true,attackFirst:true,twoAttacks:true,switchEndsTurn:true,deckOut:'reshuffle'};
@@ -775,14 +783,15 @@ const Engine=(function(){
    ===================================================================== */
 const AI=(function(){
   const STYLES={
-    aggro:{label:'Aggressive',hiddenAttackMin:5,deployDefenceBelow:0,trapDefence:false},
-    balanced:{label:'Balanced',hiddenAttackMin:8,deployDefenceBelow:6,trapDefence:true},
-    cautious:{label:'Cautious',hiddenAttackMin:11,deployDefenceBelow:9,trapDefence:true},
-    hard:{label:'Hard',hiddenAttackMin:5,deployDefenceBelow:0,trapDefence:false,hard:true}};
+    aggro:{label:'Aggressive',name:'Zesty',hiddenAttackMin:5,deployDefenceBelow:0,trapDefence:false},
+    balanced:{label:'Balanced',name:'Fruit Salad',hiddenAttackMin:8,deployDefenceBelow:6,trapDefence:true},
+    cautious:{label:'Cautious',name:'Mellow Apricot',hiddenAttackMin:11,deployDefenceBelow:9,trapDefence:true},
+    hard:{label:'Hard',name:'Sour Lemon',hiddenAttackMin:5,deployDefenceBelow:0,trapDefence:false,hard:true},
+    easy:{label:'Easy',name:'Peachy',hiddenAttackMin:5,deployDefenceBelow:0,trapDefence:false,easy:true}};
   const BOLD={label:'Balanced',hiddenAttackMin:7,deployDefenceBelow:3,trapDefence:false};
   const adapt=st=>{const S=Engine.G.settings;return(st===STYLES.balanced&&S.lifePoints&&S.attackFirst&&!S.rows)?BOLD:st};
   const E=()=>Engine,G=()=>Engine.G;
-  const rank=c=>G().cards[c].rank,str=c=>Engine.baseStrength(c);
+  const rank=c=>G().cards[c].rank,str=c=>Engine.baseStrength(c),SLIP=0.35;
   function setup(p,style){style=adapt(style);const g=G(),hand=g.players[p].hand.slice(),S=g.settings;
     const compare=S.lifeCombat==='compare'&&!S.lifePoints;
     const lifePri=c=>(compare?(S.lifeJack10?{3:0,2:1}:{3:0,2:1,11:40}):{3:0,11:1,2:2})[rank(c)]??(compare?20-str(c):10+str(c));// Original: a Life-card Jack always trades, so it's the worst Life card (a revealed one is a free kill)
@@ -813,7 +822,7 @@ const AI=(function(){
   function oppFront(p){const g=G(),o=1-p;return[0,1].map(l=>{const s=g.players[o].front[l];if(!s)return null;
     const pub=Engine.isPublic({p:o,zone:'front',lane:l});return{lane:l,pub,strength:pub?Engine.strengthOf({p:o,zone:'front',lane:l}):null,mode:s.mode}})}
   // one turn, one step at a time: yields after every action so the screen can catch up
-  function* turn(p,style0,quiet){style0=adapt(style0);
+  function* turn(p,style0,quiet){if(style0.easy){yield* easyTurn(p);return}style0=adapt(style0);
     const restless=quiet>8;const style=restless?Object.assign({},style0,{hiddenAttackMin:0,trapDefence:false,deployDefenceBelow:0}):style0;
     const g=G(),P=g.players[p],o=1-p,S=g.settings;
     const over=()=>g.phase==='over';const canAction=()=>!(S.actionsPerTurn==='one'&&g.actionsPlayed>=1);
@@ -945,6 +954,22 @@ const AI=(function(){
     if(S.modeSwitch&&switchLate&&!over()&&g.active===p&&!g.attackDone&&!g.pending)yield* switchPlan();
     if(S.modeSwitch&&laneSw&&!over()&&g.active===p&&!g.pending)yield* switchPlan();
     yield* forced()}
+  // Easy, for first games: puts out whatever comes to hand, attacks simply, slips now and then, and rarely uses action cards
+  function* easyTurn(p){const g=G(),P=g.players[p],S=g.settings,any=a=>a[Math.floor(Math.random()*a.length)],stop=()=>g.phase!=='play'||g.active!==p;
+    const down=l=>P.front[l]&&P.front[l].mode==='defence';
+    if(down(0)&&down(1)){const l=str(P.front[0].cid)>=str(P.front[1].cid)?0:1;if(Engine.switchMode(p,l).ok)yield 'switch'}// two face-down cards can't attack: turn the better one up, or the game stalls
+    for(const l of[0,1]){if(!P.front[l]){const c=P.hand.filter(Engine.canFront),n=c.filter(x=>![1,2,3,11].includes(rank(x))),tr=c.filter(x=>[2,3,11].includes(rank(x)));
+        if(n.length&&(!tr.length||Math.random()<0.8)){if(Engine.deploy(p,any(n),l,'attack').ok)yield 'deploy'}
+        else if(tr.length&&Engine.deploy(p,any(tr),l,down(1-l)?'attack':S.lifePoints?'trap':'defence').ok)yield 'deploy'}
+      if(S.lifePoints&&S.rows&&!P.life[l]&&P.hand.length>1&&Engine.deploy(p,any(P.hand),l,'defence').ok)yield 'deploy'}
+    for(let n=0;n<2;n++){if(stop())return;if(g.pending){yield 'wait';continue}
+      const L=[];for(const al of[0,1]){if(Engine.canAttackWith(p,al))continue;const a=Engine.strengthOf({p,zone:'front',lane:al});
+        const k=P.hand.find(c=>rank(c)===13);if(k&&Math.random()<0.25){const t=Engine.ladderTargets(p,al)[0];if(t!=null&&Engine.playKing(p,k,al,t).ok){yield 'ladder';break}}
+        for(const t of Engine.targetsFrom(p,al)){const pub=t.zone!=='player'&&Engine.isPublic(t),d=pub?Engine.strengthOf(t):0;
+          if(pub&&d>=a)continue;L.push({al,t,sc:t.zone==='player'||t.zone==='life'?100+a:pub?50+d:20+a})}}
+      if(!L.length)break;const m=Math.random()<SLIP?any(L):L.sort((x,y)=>y.sc-x.sc)[0];
+      if(!Engine.attack(p,m.al,m.t.lane).ok)break;yield 'attack'}
+    if(!stop()&&!g.pending)yield* forced()}
   function* forced(){const g=Engine.G;for(let n=0;n<3;n++){if(g.phase!=='play'||g.pending)return;const p=g.active;if(!Engine.mustAttackNow(p))return;// must-attack rule: take the least bad attack
       let best=null;for(const al of[0,1]){if(Engine.canAttackWith(p,al))continue;const a=Engine.strengthOf({p,zone:'front',lane:al});
         for(const t of Engine.targetsFrom(p,al)){const pub=Engine.isPublic(t)||t.zone==='player',d=t.zone==='player'?0:pub?Engine.strengthOf(t):5,c=pub&&t.zone!=='player'?g.cards[Engine._test.slotAt(t).cid]:null;
@@ -1037,11 +1062,12 @@ function aiTick(){ui.aiTimer=null;if(ui.aiDelay!==0&&ui.busyUntil&&Date.now()<ui
 /* =====================================================================
    RENDERING
    ===================================================================== */
-const ui={rules:(()=>{try{return localStorage.getItem('alp.rules')||'standard'}catch(e){return 'standard'}})(),ai:[false,false],aiStyle:'balanced',opp:loadOpp(),aiTimer:null,aiGen:null,aiQuiet:0,aiLives:null,viewer:null,sel:null,step:null,stepLane:null,staging:null,prev:{},lastLog:0,started:false,settings:loadSettings(),names:loadNames(),modal:null,err:''};
+const ui={rules:(()=>{try{return localStorage.getItem('alp.rules')||(localStorage.getItem('alp.opp')?'standard':'original')}catch(e){return 'original'}})(),ai:[false,false],aiStyle:'balanced',opp:loadOpp(),fresh:isFresh(),aiTimer:null,aiGen:null,aiQuiet:0,aiLives:null,viewer:null,sel:null,step:null,stepLane:null,staging:null,prev:{},lastLog:0,started:false,settings:loadSettings(),names:loadNames(),modal:null,err:''};
 function loadSettings(){const s=Object.assign({},DEFAULTS,CLASSIC,{_v:8});try{const saved=JSON.parse(localStorage.getItem('alp.settings')||'{}');if(saved._v===8)KEPT.forEach(k=>{if(k in saved)s[k]=saved[k]});if(![30,40,50].includes(+s.lifePoints))s.lifePoints=40}catch(e){}return s}
 function saveSettings(){try{localStorage.setItem('alp.settings',JSON.stringify(ui.settings))}catch(e){}}
 function loadNames(){try{const n=JSON.parse(localStorage.getItem('alp.names')||'null');if(Array.isArray(n)&&n.length===2)return n}catch(e){}return['Player 1','Player 2']}
-function loadOpp(){try{return localStorage.getItem('alp.opp')||'balanced'}catch(e){return 'balanced'}}
+function loadOpp(){try{const o=localStorage.getItem('alp.opp');return o&&AI.STYLES[o]?o:'easy'}catch(e){return 'easy'}}// each visit starts on the computer, even after a pass-the-device game
+function isFresh(){try{return !localStorage.getItem('alp.opp')}catch(e){return true}}// nobody has started a game in this browser yet
 function saveOpp(){try{localStorage.setItem('alp.opp',ui.opp)}catch(e){}}
 const rows=()=>!!(Engine.G&&Engine.G.settings.lifePoints&&Engine.G.settings.rows);
 const vsAI=()=>ui.ai[0]||ui.ai[1];const classic=()=>!!(Engine.G&&Engine.G.settings.lifePoints);
@@ -1286,7 +1312,7 @@ function dmgPop(e){const st=['topStrip','botStrip'].map($).find(x=>x.classList.c
 
 /* ---------- modals ---------- */
 function modal(html,locked){ui.modalLocked=!!locked;$('modal').innerHTML=html;$('modalWrap').hidden=false}
-function closeModal(){if(ui.modalLocked)return;const was=ui.modal;$('modalWrap').hidden=true;$('modal').innerHTML='';ui.modal=null;if(!ui.started&&was!=='menu')openMenu();else if(was==='export'&&ui.exportFrom==='over'){ui.exportFrom=null;showGameOver()}}
+function closeModal(){if(ui.modalLocked)return;const was=ui.modal;$('modalWrap').hidden=true;$('modal').innerHTML='';ui.modal=null;if(!ui.started&&was!=='menu')openMenu();else if(was==='export'&&ui.exportFrom==='over'){ui.exportFrom=null;showGameOver()}else if(was==='feedback')showGameOver()}
 function forceClose(){ui.modalLocked=false;closeModal()}
 const X='<button class="btn" data-act="close" aria-label="Close">Close</button>';
 function openSettings(){ui.modal='settings';const s=Engine.G&&ui.started?Engine.G.settings:ui.settings;
@@ -1330,7 +1356,7 @@ function openDiscard(){ui.modal='discard';const G=Engine.G;const d=G.discard.sli
 function openAce(cid){ui.modal='ace';const G=Engine.G;const ok=new Set(Engine.aceTargets(cid));const d=G.discard.slice().reverse();
   modal('<div class="mhead"><h3>Search: choose a card to take</h3></div><p class="kbd">You have played the Search, so you must take one card. The Ace goes to the discard pile and the chosen card goes to your hand. (Undo can still take the whole move back.)</p><div class="cardgrid">'+d.map(c=>'<button class="card" data-act="acepick" data-arg="'+c+'"'+(ok.has(c)?'':' disabled')+' aria-label="Take '+Engine.cname(c)+'"><div class="inner">'+faceHTML(c,false)+'</div></button>').join('')+'</div>',true)}
 function logText(){const G=Engine.G;if(!G)return 'No game yet.';const S=G.settings,L=[];
-  L.push('Apricots, Lemons & Peaches - game log','Exported: '+new Date().toLocaleString(),'Players: '+pname(0)+' vs '+pname(1)+(ui.ai[1]?' (computer: '+ui.opp+')':''),
+  L.push('Apricots, Lemons & Peaches - game log','Version: '+VERSION,'Exported: '+new Date().toLocaleString(),'Players: '+pname(0)+' vs '+pname(1)+(ui.ai[1]?' (computer: '+ui.opp+')':''),
     'Rules: '+S.lifePoints+' life points'+(S.catchUpDraw?', catch-up draw':'')+(S.laneOnly?', lane-only attacks':''),
     'Rule differences from standard: '+(Object.keys(CLASSIC).filter(k=>JSON.stringify(S[k])!==JSON.stringify(CLASSIC[k])).map(k=>k+'='+S[k]).join(', ')||'none'),
     'Turn '+G.turn+(G.phase==='over'?' - game over, '+(G.winner==='draw'?'draw':pname(G.winner)+' won'):' - in progress'),'');
@@ -1364,7 +1390,7 @@ function logShort(){const G=Engine.G;if(!G)return 'No game yet.';const S=G.setti
     [/^(\S+) triggers Kamikaze and self-destructs.*$/,'$1 KAMI(def)'],[/^(\S+) attacks as a Kamikaze: it destroys (\S+) and dies with it\./,'$1 KAMI $2'],
     [/^The fused (.+) go(es)? to the discard pile\./,'x fused $1'],[/^The Fusion ends: (.+) go(es)? to the discard pile\./,'fusion ends x$1'],[/^The reflection stops at the card.*$/,'refl stops'],[/^(P\d) plays (\S+) from hand: Mirror & Double reflects the (\d+)-strength attack at (\d+)\./,'$1 hand $2 MIRROR $3>$4'],[/ up:$/,''],[/^Equal strength: both cards are destroyed\./,'tie'],[/^The switch breaks the Fusion: (.+?) go(es)? to the discard pile\./,'unfuse x$1'],[/^(P\d) moves a Defence card into Attack in Lane (\w): it is (\S+)\./,'up A$2 $3'],[/^(P\d) places a face-down card in the Attack space, Lane (\w)\./,'+A$2 ?trap'],[/^(\S+) triggers Switch & Flip!$/,'$1 FLIP'],[/^(\S+) is sent back to (P\d)’s hand\./,'$1 back to hand'],[/^The Defence card (\S+) survives the attack\./,'$1 survives'],[/^(P\d) moves (\S+) from Attack into (face-down )?Defence \(Lane (\w)\).*$/,'down $2@$4'],[/^(P\d) moves (\S+) back into (face-down )?Defence \(Lane (\w)\).*$/,'down $2@D$4'],[/^(P\d) is out of life points\. (P\d) wins!$/,'$2 WINS']];
   const sh=t=>{t=nm(t);for(const [a,b] of R)t=t.replace(a,b);return t.trim()};
-  const L=['ALP short log | '+(S.lifePoints?'standard':'ORIGINAL rules (2 Life cards)')+' | P1='+n0+' P2='+n1+(ui.ai[1]?' (cpu '+ui.opp+')':'')+(S.lifePoints?' | life '+S.lifePoints+(S.catchUpDraw?' catchup':'')+(S.laneOnly?' laneonly':''):'')+' | diffs: '+((B=>Object.keys(B).filter(k=>JSON.stringify(S[k])!==JSON.stringify(B[k])).map(k=>k+'='+S[k]).join(','))(S.lifePoints?CLASSIC:ORIGINAL)||'none')+' | '+(G.phase==='over'?(G.winner==='draw'?'draw':T[G.winner]+' won')+' T'+G.turn:'in progress T'+G.turn),
+  const L=['ALP short log | v'+VERSION+' | '+(S.lifePoints?'standard':'ORIGINAL rules (2 Life cards)')+' | P1='+n0+' P2='+n1+(ui.ai[1]?' (cpu '+ui.opp+')':'')+(S.lifePoints?' | life '+S.lifePoints+(S.catchUpDraw?' catchup':'')+(S.laneOnly?' laneonly':''):'')+' | diffs: '+((B=>Object.keys(B).filter(k=>JSON.stringify(S[k])!==JSON.stringify(B[k])).map(k=>k+'='+S[k]).join(','))(S.lifePoints?CLASSIC:ORIGINAL)||'none')+' | '+(G.phase==='over'?(G.winner==='draw'?'draw':T[G.winner]+' won')+' T'+G.turn:'in progress T'+G.turn),
     'Key: X(n)>Y attack with strength n; ?DA/?DB hidden Defence; ?trapA/?trapB face-down trap in the Attack space; x destroyed; P -n=m damage/life left; +A/+D deploy; rev reveal; KAMI Jack trade; [a|b] life after the turn'];
   let cur=null;const flush=()=>{if(cur){cur.e=cur.e.filter(Boolean);L.push(cur.h+': '+(cur.e.join('; ')||'-')+' ['+cur.hp.join('|')+']')}};
   const hp=S.lifePoints?[S.lifePoints,S.lifePoints]:[2,2];
@@ -1391,7 +1417,7 @@ function gsLocalPut(rec){try{const a=gsLocal().filter(r=>r.id!==rec.id);a.unshif
   for(;;){try{localStorage.setItem('alp.games',JSON.stringify(k));break}catch(e){if(k.length<=1)break;k=k.slice(0,k.length-5).map((r,i)=>i?Object.assign({},r,{fullLog:''}):r)}}}catch(e){}}
 function gsNewId(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'-'+Math.random().toString(36).slice(2,6)}
 function gsRecord(status){const G=Engine.G;if(!G||!ui.gameId)return null;const S=G.settings;
-  return {id:ui.gameId,v:1,startedAt:ui.gameStartedAt,updatedAt:new Date().toISOString(),
+  return {id:ui.gameId,v:1,version:VERSION,startedAt:ui.gameStartedAt,updatedAt:new Date().toISOString(),
     status:status||(G.phase==='over'?'over':'playing'),rules:S.lifePoints?'standard':'original',
     opponent:ui.ai[1]?ui.opp:'human',names:[pname(0),pname(1)],first:G.first,turns:G.turn,
     winner:G.phase==='over'?(G.winner==='draw'?'draw':G.winner):null,
@@ -1417,7 +1443,7 @@ function gsBulkText(list,short){const fin=list.filter(r=>r.status==='over'),n=fi
     n?'Finished: P1 won '+c(r=>r.winner===0)+', P2 won '+c(r=>r.winner===1)+', draws '+c(r=>r.winner==='draw')+' | first player won '+c(r=>r.winner===r.first)+'/'+n+' | average '+Math.round(fin.reduce((s,r)=>s+(r.turns||0),0)/n)+' turns':'No finished games yet.',
     'Games are oldest first. Each starts with a === line: when, rules, opponent, result, turns, final life. The notation key is in game 1 only.',''];
   const body=list.slice().reverse().map((r,i)=>['=== Game '+(i+1)+' | '+gsWhen(r.startedAt)+' | '+r.rules+' | vs '+(r.opponent==='human'?'human':'cpu '+r.opponent)+' | '+
-    (r.status==='over'?'won by '+gsWho(r,r.winner):r.status)+' | '+r.turns+' turns | P1 first? '+(r.first===0?'yes':'no')+' | life '+(r.life||[]).join('/')+' | id '+r.id+' ===',
+    (r.status==='over'?'won by '+gsWho(r,r.winner):r.status)+' | '+r.turns+' turns | v'+(r.version||'1.0')+' | P1 first? '+(r.first===0?'yes':'no')+' | life '+(r.life||[]).join('/')+' | id '+r.id+' ===',
     ((short?r.shortLog:(r.fullLog||r.shortLog))||'(no log)').split('\n').filter(x=>!(i&&/^Key: /.test(x))).join('\n'),''].join('\n'));
   return head.concat(body).join('\n')}
 async function openAllGames(){ui.exportFrom=ui.modal;ui.modal='export';if(ui.allShort==null)ui.allShort=true;if(!ui.allWhich)ui.allWhich='over';
@@ -1434,16 +1460,54 @@ async function openAllGames(){ui.exportFrom=ui.modal;ui.modal='export';if(ui.all
     $('logText').value=l.length?gsBulkText(l,ui.allShort):''};
   $('allWhich').onchange=fill;$('allCount').onchange=fill;fill()}
 function openLog(){ui.modal='log';modal('<div class="mhead"><h3>Battle log</h3>'+btn('exportlog','Export log')+X+'</div><ol class="log" id="logModal"></ol>');renderLog()}
-function openMenu(){ui.modal='menu';const n=ui.names;
-  modal((ui.started?'':'<div class="bigfan">'+['AH','2S','3D','JC','QH','KS'].map((c,i)=>'<div class="card" style="transform:rotate('+((i-2.5)*9)+'deg) translateY('+Math.abs(i-2.5)*6+'px)"><div class="inner">'+faceHTML(c,false)+'</div></div>').join('')+'</div>')+'<div class="mhead"><h3>'+(ui.started?'New game':'Apricots, Lemons &amp; Peaches')+'</h3>'+(ui.started?X:'')+'</div>'+
-   '<div class="twocol names"><label>Player 1 (apricot)<input type="text" id="n0" value="'+esc(n[0])+'" maxlength="16"></label><label>Player 2 (peach)<input type="text" id="n1" value="'+esc(n[1])+'" maxlength="16"></label></div>'+
-   '<div class="names" style="margin-top:10px"><label>Opponent<select id="mOpp">'+[['human','Another person (pass the device)'],['balanced','Computer: Balanced'],['aggro','Computer: Aggressive'],['hard','Computer: Hard (thinks ahead)'],['cautious','Computer: Cautious']].map(([v,l])=>'<option value="'+v+'"'+(ui.opp===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
+const verHTML=()=>'<p class="kbd ver">Version '+VERSION+'</p>';
+const menuFan=()=>'<div class="bigfan">'+['AH','2S','3D','JC','QH','KS'].map((c,i)=>'<div class="card" style="transform:rotate('+((i-2.5)*9)+'deg) translateY('+Math.abs(i-2.5)*6+'px)"><div class="inner">'+faceHTML(c,false)+'</div></div>').join('')+'</div>';
+// a first visit gets one clear choice instead of the full menu
+function openWelcome(){ui.modal='menu';
+  modal(menuFan()+'<div class="welcome"><h3>Apricots, Lemons &amp; Peaches</h3><p>Hide two Life cards. Find and destroy your opponent’s two before they get yours.</p>'+
+   btn('tutorial','First time? Learn in a few minutes',{cls:'primary big'})+btn('firstgame','Skip: play an easy game')+
+   '<p><button class="linkbtn" data-act="tutwatch">Watch a demo</button> · <button class="linkbtn" data-act="fullmenu">All game choices</button></p>'+verHTML()+'</div>',true)}
+function menuDesc(){const o=$('mRules').value==='original',cpu=$('mOpp').value!=='human';$('n1Row').hidden=cpu;// the computer brings its own name
+  $('menuDesc').textContent=(o?'Each player hides two Life cards and has two lanes. Get past the front cards and destroy both of your opponent’s Life cards to win. ':
+    'Each player starts with '+ui.settings.lifePoints+' life points and seven cards. Each lane has a face-up Attack card with a face-down Defence card behind it: get through both to hit your opponent. ')+
+    (cpu?'You are Player 1, and a coin toss decides who goes first.':'A handover screen hides each hand between turns.')}
+function openMenu(){if(ui.fresh&&!ui.started&&!ui.fullMenu)return openWelcome();ui.modal='menu';const n=ui.names;
+  modal((ui.started?'':menuFan())+'<div class="mhead"><h3>'+(ui.started?'New game':'Apricots, Lemons &amp; Peaches')+'</h3>'+(ui.started?X:'')+'</div>'+
+   '<div class="twocol names"><label>Player 1 (apricot)<input type="text" id="n0" value="'+esc(n[0])+'" maxlength="16"></label><label id="n1Row">Player 2 (peach)<input type="text" id="n1" value="'+esc(n[1])+'" maxlength="16"></label></div>'+
+   '<div class="names" style="margin-top:10px"><label>Opponent<select id="mOpp">'+[['easy',''],['cautious',''],['balanced',''],['aggro',''],['hard',', thinks ahead']].map(([k,x])=>[k,AI.STYLES[k].name+' (computer: '+AI.STYLES[k].label.toLowerCase()+x+')']).concat([['human','Another person (pass the device)']]).map(([v,l])=>'<option value="'+v+'"'+(ui.opp===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
    '<div class="names" style="margin-top:10px"><label>Rules<select id="mRules">'+[['standard','Standard: 40 life points'],['original','Original: 2 Life cards each']].map(([v,l])=>'<option value="'+v+'"'+(ui.rules===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
-   '<p class="kbd menudesc" style="margin-top:10px">Each player starts with '+ui.settings.lifePoints+' life points and seven cards. Each lane has a face-up Attack card with a face-down Defence card behind it: get through both to hit your opponent. Against another person, a handover screen hides each hand between turns. Against the computer, you are Player 1 and a coin toss decides who goes first.</p>'+
+   '<p class="kbd menudesc" id="menuDesc" style="margin-top:10px"></p>'+
    (ui.started?'':'<div class="tutrow"><span>New here?</span>'+btn('tutorial','🍋 Learn<span class="lg"> to play</span>',{cls:'warn'})+btn('tutwatch','▶ Watch<span class="lg"> a demo</span>')+btn('tutadv','🎓 Advanced')+'</div>')+
-   '<div class="menubtns">'+btn('start','Shuffle and deal',{cls:'primary'})+btn('settings','Options')+btn('guide','How to play')+'</div>',!ui.started)}
+   verHTML()+'<div class="menubtns">'+btn('start','Shuffle and deal',{cls:'primary'})+btn('settings','Options')+btn('guide','How to play')+'</div>',!ui.started);
+  $('mRules').onchange=$('mOpp').onchange=menuDesc;menuDesc()}
 function showGameOver(){const G=Engine.G;ui.modal='over';
-  modal('<div class="hcard" style="max-width:none"><div class="result">'+(G.winner==='draw'?'A draw':pname(G.winner)+' wins!')+'</div><p>'+esc(G.log.filter(e=>e.kind==='win').map(e=>e.text).pop()||'')+'</p><p class="kbd">All hidden cards are now revealed on the table.</p><div style="display:flex;gap:8px">'+btn('newgame','New game',{cls:'primary'})+btn('exportlog','Export log')+btn('close','Look at the table')+'</div></div>')}
+  modal('<div class="hcard" style="max-width:none"><div class="result">'+(G.winner==='draw'?'A draw':pname(G.winner)+' wins!')+'</div><p>'+esc(G.log.filter(e=>e.kind==='win').map(e=>e.text).pop()||'')+'</p><p class="kbd">All hidden cards are now revealed on the table.</p><div class="fbask"><b>Testing the game?</b>'+btn('feedback','Send feedback',{cls:'warn'})+'</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+btn('newgame','New game',{cls:'primary'})+btn('exportlog','Export log')+btn('close','Look at the table')+'</div></div>')}
+
+/* ---------- feedback: three questions, then the player's own share menu (or a copy) ----------
+   The game itself sends nothing: the player picks who gets it, and can read all of it first. */
+const FB_FUN=['Not fun','A bit dull','OK','Fun','Loved it'],FB_AGAIN=['Yes','Maybe','No'];
+function fbState(){if(!ui.fb||ui.fb.game!==ui.gameId)ui.fb={game:ui.gameId,fun:null,again:null,text:''};return ui.fb}
+function fbText(){const f=fbState();return ['Apricots, Lemons & Peaches: playtest feedback (version '+VERSION+')','',
+  'Was it fun? '+(f.fun?f.fun+' out of 5 ('+FB_FUN[f.fun-1]+')':'no answer'),'What confused you? '+(f.text.trim()||'no answer'),'Would you play again? '+(f.again==null?'no answer':FB_AGAIN[f.again]),
+  'Screen: '+innerWidth+' x '+innerHeight,'','Game log:',logShort()].join('\n')}
+function fbSync(){const f=fbState();document.querySelectorAll('#modal [data-act="fbfun"]').forEach(b=>{const on=+b.dataset.arg===f.fun;b.classList.toggle('primary',on);b.setAttribute('aria-pressed',on)});
+  document.querySelectorAll('#modal [data-act="fbagain"]').forEach(b=>{const on=f.again!=null&&+b.dataset.arg===f.again;b.classList.toggle('primary',on);b.setAttribute('aria-pressed',on)});
+  $('fbWord').textContent=f.fun?FB_FUN[f.fun-1]:'1 is not fun, 5 is loved it';$('fbAll').textContent=fbText()}
+function openFeedback(){const f=fbState(),share=!!navigator.share;ui.modal='feedback';
+  modal('<div class="mhead"><h3>Send feedback</h3>'+btn('fbback','Back')+'</div><div class="fb">'+
+   '<p id="fbQ1"><b>Was it fun?</b> <span class="kbd" id="fbWord"></span></p><div class="fbrow" role="group" aria-labelledby="fbQ1">'+FB_FUN.map((w,i)=>'<button class="btn" data-act="fbfun" data-arg="'+(i+1)+'" aria-label="'+(i+1)+', '+w+'">'+(i+1)+'</button>').join('')+'</div>'+
+   '<p><label for="fbTxt"><b>What confused you?</b></label></p><textarea id="fbTxt" rows="3" maxlength="1500" placeholder="A rule, a card, a button, anything">'+esc(f.text)+'</textarea>'+
+   '<p id="fbQ3"><b>Would you play again?</b></p><div class="fbrow" role="group" aria-labelledby="fbQ3">'+FB_AGAIN.map((w,i)=>btn('fbagain',w,{arg:String(i)})).join('')+'</div>'+
+   '<div class="fbsend">'+(share?btn('fbshare','Send…',{cls:'primary big'})+btn('fbcopy','Copy instead'):btn('fbcopy','Copy my feedback',{cls:'primary big'}))+'</div>'+
+   '<p class="kbd" id="fbMsg" role="status">'+(share?'Opens your share menu. Pick the person who asked you to test.':'Then paste it in a message to the person who asked you to test.')+'</p>'+
+   '<details><summary>See exactly what is sent</summary><pre id="fbAll"></pre></details></div>');
+  $('fbTxt').oninput=e=>{fbState().text=e.target.value;fbSync()};fbSync()}
+async function fbShare(){const say=t=>{const m=$('fbMsg');if(m)m.textContent=t};
+  try{await navigator.share({title:'Playtest feedback',text:fbText()});say('Thank you! If a message opened, remember to press send there.')}
+  catch(e){say(e&&e.name==='AbortError'?'Nothing was sent. Tap Send to try again, or copy it instead.':'The share menu did not open here. Use Copy instead, then paste it in a message.')}}
+function fbCopy(){const t=fbText(),say=m=>{const e=$('fbMsg');if(e)e.textContent=m},ok=()=>say('Copied. Now paste it in a message to the person who asked you to test. Thank you!');
+  const fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';$('modal').appendChild(a);a.select();let d=false;try{d=document.execCommand('copy')}catch(e){}a.remove();if(d)ok();else{const x=document.querySelector('.fb details');x.open=true;getSelection().selectAllChildren($('fbAll'));say('The browser blocked copying. Your feedback is selected below: long-press it (or press Ctrl+C) to copy.')}};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb()}
 
 /* ---------- input ---------- */
 function setErr(r){ui.err=r&&!r.ok?r.error:'';return r&&r.ok}
@@ -1486,12 +1550,13 @@ function onAct(act,arg){const G=Engine.G;if(G&&ui.started&&TURN_ACTS.includes(ac
   case'menu':if(TUT.on){tutStop();break}openMenu();break;case'newgame':if(TUT.on){tutStop();break}forceClose();openMenu();break;
   case'tutorial':tutStart(false,'basic');break;case'tutwatch':tutStart(true,'basic');break;case'tutadv':tutStart(TUT.on&&TUT.watch,'adv');break;case'tutagain':tutStart(TUT.watch,TUT.lesson);break;case'tutnext':tutNext();break;case'tutquit':tutStop(arg);break;
   case'tutpause':TUT.paused=!TUT.paused;if(!TUT.paused&&TUT.resume){const f=TUT.resume;TUT.resume=null;f()}render();break;case'tuttake':TUT.watch=false;TUT.paused=false;TUT.resume=null;TUT.tok++;tutRun();break;
-  case'start':{const a=($('n0').value||'').trim()||'Player 1',b=($('n1').value||'').trim()||'Player 2';ui.names=[a.slice(0,16),b.slice(0,16)];saveNames();
+  case'fullmenu':ui.fullMenu=true;openMenu();break;case'feedback':openFeedback();break;case'fbback':ui.modal=null;showGameOver();break;case'fbfun':fbState().fun=+arg;fbSync();break;case'fbagain':fbState().again=+arg;fbSync();break;case'fbshare':fbShare();break;case'fbcopy':fbCopy();break;
+  case'firstgame':case'start':{const f1=act==='firstgame',val=(id,d)=>f1?d:(($(id).value||'').trim()||d);if(!f1){ui.names=[val('n0','Player 1').slice(0,16),val('n1','Player 2').slice(0,16)];saveNames()}
     Object.assign(ui.settings,CLASSIC,Object.fromEntries(KEPT.map(k=>[k,ui.settings[k]])));saveSettings();
-    ui.rules=($('mRules')&&$('mRules').value)||'standard';try{localStorage.setItem('alp.rules',ui.rules)}catch(e){}
+    ui.rules=f1?'original':$('mRules').value;try{localStorage.setItem('alp.rules',ui.rules)}catch(e){}
     const playSet=ui.rules==='original'?Object.assign({},DEFAULTS,ORIGINAL,{secondWind:!!ui.settings.secondWind,theme:ui.settings.theme,showHelp:ui.settings.showHelp,speed:ui.settings.speed}):ui.settings;
-    ui.opp=$('mOpp').value;saveOpp();ui.ai=[false,ui.opp!=='human'];ui.aiStyle=ui.opp==='human'?'balanced':ui.opp;aiReset();
-    const names=ui.names.slice();if(ui.ai[1])names[1]='Computer';
+    ui.opp=f1?'easy':$('mOpp').value;saveOpp();ui.fresh=false;ui.ai=[false,ui.opp!=='human'];ui.aiStyle=ui.opp==='human'?'balanced':ui.opp;aiReset();
+    const names=ui.names.slice();if(ui.ai[1])names[1]=AI.STYLES[ui.opp].name;
     const first=ui.forceFirst!=null?ui.forceFirst:ui.ai[1]?(crypto.getRandomValues(new Uint8Array(1))[0]&1):0;
     gsBegin();Engine.newGame({names,settings:playSet,first});ui.started=true;ui.fitKey=null;ui.viewer=vsAI()?0:null;ui.staging={front:[null,null],life:[null,null],down:[false,false]};clearSel();ui.lastLog=0;ui.shownOver=false;ui.err='';$('toasts').innerHTML='';forceClose();render();break}
   case'ready':ui.viewer=needViewer();clearSel();ui.err='';if(G.phase==='setup')ui.staging={front:[null,null],life:[null,null],down:[false,false]};render();break;
@@ -1661,13 +1726,14 @@ function tutStart(watch,lesson){forceClose();aiReset();if(ui.started)gsBegin();u
   clearSel();ui.lastLog=0;ui.shownOver=true;ui.err='';$('toasts').innerHTML='';tutRun()}
 function tutStop(then){TUT.tok++;TUT.on=false;document.body.classList.remove('tut');Engine.enableUndo(true);aiReset();ui.started=false;ui.ai=[false,false];clearSel();ui.err='';
   Engine.newGame({names:ui.names,settings:ui.settings});ui.staging={front:[null,null],life:[null,null],down:[false,false]};forceClose();
+  if(then==='play'&&ui.fresh)return onAct('firstgame');
   if(then==='play'){ui.rules='original';try{localStorage.setItem('alp.rules','original')}catch(e){}}
   openMenu();if(then==='guide')openGuideOriginal()}
 function tutPaint(){if(!TUT.on)return;
   const s=tutStep();if(!s)return;const bar=$('bar');const waiting=s.opp&&!TUT.ready;
   const n=tutSteps().length,btns=[];
-  if(s.final){if(TUT.lesson==='basic')btns.push(btn('tutadv','🎓 Advanced lesson',{cls:'primary'}));
-    btns.push(btn('tutquit','Play a real game',{cls:TUT.lesson==='basic'?'':'primary',arg:'play'}),btn('tutquit','How to play',{arg:'guide'}),btn('tutagain','Again'))}
+  if(s.final){if(TUT.lesson==='basic')btns.push(btn('tutadv','🎓 Advanced lesson',{cls:ui.fresh?'':'primary'}));
+    btns.push(btn('tutquit',ui.fresh?'Play your first game':'Play a real game',{cls:TUT.lesson==='basic'&&!ui.fresh?'':'primary',arg:'play'}),btn('tutquit','How to play',{arg:'guide'}),btn('tutagain','Again'));if(ui.fresh&&TUT.lesson==='basic')btns.unshift(btns.splice(1,1)[0])}
   else{if(!s.want&&!waiting)btns.push(btn('tutnext',TUT.watch?'Next ▶':'Next',{cls:'primary'}));
     if(TUT.watch)btns.push(btn('tutpause',TUT.paused?'▶ Play':'❚❚ Pause'),btn('tuttake','Let me play'))}
   bar.insertAdjacentHTML('afterbegin','<div class="coach" role="status" aria-live="polite"><div class="lemon" aria-hidden="true"></div><div class="ctxt"><div class="cname">Lemon, your coach'+(TUT.lesson==='adv'?' · advanced':'')+(TUT.watch?' · watching':'')+'<span>'+Math.min(TUT.i+1,n)+'/'+n+(s.final?'':' · <button class="linkbtn" data-act="tutquit">Leave</button>')+'</span></div><div class="say">'+(waiting?'<i>'+s.doing+'</i>':s.say)+'</div><div class="cbtns">'+btns.join('')+'</div></div></div>');
@@ -1677,7 +1743,7 @@ function tutGlow(){document.querySelectorAll('.tutglow').forEach(e=>e.classList.
   const els=[];s.glow().forEach(q=>document.querySelectorAll(q).forEach(e=>{e.classList.add('tutglow');els.push(e)}));
   const e=els[0];if(e&&TUT.seen!==e){TUT.seen=e;const r=e.getBoundingClientRect();if(r.bottom>innerHeight||r.top<0)e.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
 Engine.enableUndo(true);
-window.ALP={Engine,AI,HARD,ui,TUT,TUT_LESSONS,tutStart,tutStop,render,onAct,onSlot,onHand,DEFAULTS,CLASSIC,logShort,logText,gsList,gsBulkText,gsSave};
+window.ALP={VERSION,Engine,AI,HARD,ui,TUT,TUT_LESSONS,tutStart,tutStop,render,onAct,onSlot,onHand,DEFAULTS,CLASSIC,logShort,logText,gsList,gsBulkText,gsSave};
 // boot: a dealt table sits behind the welcome dialog
 Engine.newGame({names:ui.names,settings:ui.settings});ui.staging={front:[null,null],life:[null,null],down:[false,false]};
 applyTheme();openMenu();
