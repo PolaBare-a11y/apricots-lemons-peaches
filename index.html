@@ -369,7 +369,7 @@ body.dark .kbd,body.dark .note{color:var(--muted)}
 .fbask{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0 14px}
 .fb p{margin-top:12px}.fbrow{display:flex;gap:8px;margin-top:6px}.fbrow .btn{flex:1 1 0;min-height:46px;font-size:17px}
 .fb textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;border:2px solid var(--out);border-radius:10px;padding:8px;background:#fff;color:#222;margin-top:6px}
-.fbsend{display:flex;flex-direction:column;gap:8px;margin-top:14px}.fb pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;user-select:text}.fb summary{cursor:pointer;font-size:13px;padding:8px 0}
+.fbrow[hidden]{display:none}.fbsend{display:flex;flex-direction:column;gap:8px;margin-top:14px}.fb pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;user-select:text}.fb summary{cursor:pointer;font-size:13px;padding:8px 0}
 .tutrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:8px 10px;border-radius:12px;background:rgba(247,223,76,.25);border:2px dashed rgba(91,46,12,.3)}
 .tutrow>span{font-weight:800;margin-right:auto}
 @media(max-width:600px){.tutrow{flex-wrap:nowrap;gap:6px;padding:6px}.tutrow>span{display:none}.tutrow .btn{flex:1 1 0;min-width:0;white-space:nowrap;padding:5px 6px;font-size:13px;min-height:36px}}
@@ -439,7 +439,7 @@ const RANKAB={1:'search',2:'flip',3:'mirror',11:'kamikaze',12:'fusion',13:'ladde
 function rl(r){return r===1?'A':r===11?'J':r===12?'Q':r===13?'K':String(r)}
 function parseCard(cid){const s=cid.slice(-1),r=cid.slice(0,-1);return{rank:r==='A'?1:r==='J'?11:r==='Q'?12:r==='K'?13:+r,suit:s}}
 
-const VERSION='1.3';// shown on the start screen and in every log: raise it with every change to the game
+const VERSION='1.4';// shown on the start screen and in every log: raise it with every change to the game
 const DEFAULTS={theme:'auto',lifeJack10:false,secondWind:false,handSwap:false,oweLock:false,upWait:'none',aceHidden:true,jackBeatsMirror:false,twoFaceUp:false,jackTrade:'off',speed:'normal',firstLifeSafe:false,mirrorAim:'mirrorLane',mirror2:'straight',retreat:false,mustAttack:false,twoRevealLife:false,setupTraps:false,lifeLossDraw:0,mirrorDiagonal:false,trapsSpent:false,queenNoAction:false,postDeploy:'traps',handNoChain:false,noPictureFusion:false,fusionEndsOnHit:false,showHelp:false,ladderCap:0,ladderBase:false,ladderEndsFusion:false,aceNoKing:false,ladderPierce:false,noFrontOverflow:false,reflectOverflow:false,switchUsesLane:false,jackAttackDies:false,catchUpDraw:false,handAttack:false,laneOnly:false,rows:false,firstTurn:'free',attackFirst:true,twoAttacks:true,switchEndsTurn:true,fusionKeep:false,lifePoints:0,lpDamage:'strength',lpOverflow:true,lpLadder:3,lpCap:0,mirrorChain:true,mirrorFromHand:true,setupFaceDown:true,pairFusion:true,chainCap:15,chainUncapped:true,deployAttack:false,queenSoldier:false,jackOffensive:false,jackFront:'ask',lifeAbility:'ask',defendFromHand:false,lifeCombat:'destroy',ladderReflect:'yes',ladderLane:'same',courtStrength:'10',actionsPerTurn:'many',twoTargets:'any',modeSwitch:true,aceAce:true,deckOut:'none'};
 const ORIGINAL={handSwap:'queen',oweLock:true,upWait:'card',jackBeatsMirror:true,twoFaceUp:true,jackTrade:'dies',mirrorAim:'angle',mirror2:'angle',retreat:'defence',mustAttack:'second',twoRevealLife:true,lifeCombat:'compare',setupTraps:true,mirrorDiagonal:true,trapsSpent:true,queenNoAction:true,pairFusion:false,fusionKeep:false,lifePoints:0,rows:false,deckOut:'reshuffle',deployAttack:true};// the game as remembered: 2 Life cards each
 const CLASSIC={postDeploy:'none',fusionEndsOnHit:true,reflectOverflow:true,firstTurn:'one',ladderPierce:true,fusionKeep:true,catchUpDraw:false,laneOnly:false,switchUsesLane:true,jackAttackDies:true,handAttack:true,catchUpDraw:false,rows:true,queenSoldier:true,lifePoints:40,lpDamage:'strength',lpOverflow:true,lpLadder:3,mirrorChain:true,mirrorFromHand:false,chainCap:15,setupFaceDown:true,pairFusion:true,attackFirst:true,twoAttacks:true,switchEndsTurn:true,deckOut:'reshuffle'};
@@ -1500,7 +1500,8 @@ function showGameOver(){const G=Engine.G;ui.modal='over';
   modal('<div class="hcard" style="max-width:none"><div class="result">'+(G.winner==='draw'?'A draw':pname(G.winner)+' wins!')+'</div><p>'+esc(G.log.filter(e=>e.kind==='win').map(e=>e.text).pop()||'')+'</p><p class="kbd">All hidden cards are now revealed on the table.</p><div class="fbask"><b>Testing the game?</b>'+btn('feedback','Send feedback',{cls:'warn'})+'</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+btn('newgame','New game',{cls:'primary'})+btn('exportlog','Export log')+btn('close','Look at the table')+'</div></div>')}
 
 /* ---------- feedback: three questions, then the player's own share menu (or a copy) ----------
-   The game itself sends nothing: the player picks who gets it, and can read all of it first. */
+   With FB_URL set, Send posts it straight to the maker's notes. The player can read all of it first, and nothing goes without a tap. */
+const FB_URL='https://script.google.com/macros/s/AKfycbzh8eR2EXgSc-LCVDGOpJcOF9xWJ0UkHjmYAzZT_pyCe74yOiq4T4YpRl6RTg4mZttV5A/exec';// where Send posts feedback
 const FB_FUN=['Not fun','A bit dull','OK','Fun','Loved it'],FB_AGAIN=['Yes','Maybe','No'];
 function fbState(){if(!ui.fb||ui.fb.game!==ui.gameId)ui.fb={game:ui.gameId,fun:null,again:null,text:''};return ui.fb}
 // [where the player is, the log to attach]: this game if there is one, else the last game kept in this browser
@@ -1513,17 +1514,26 @@ function fbText(){const f=fbState(),[where,log]=fbLog();return ['Apricots, Lemon
   'Sent from: '+where,'Screen: '+innerWidth+' x '+innerHeight,'',log].join('\n').trim()}
 function fbSync(){const f=fbState();document.querySelectorAll('#modal [data-act="fbfun"]').forEach(b=>{const on=+b.dataset.arg===f.fun;b.classList.toggle('primary',on);b.setAttribute('aria-pressed',on)});
   document.querySelectorAll('#modal [data-act="fbagain"]').forEach(b=>{const on=f.again!=null&&+b.dataset.arg===f.again;b.classList.toggle('primary',on);b.setAttribute('aria-pressed',on)});
-  $('fbWord').textContent=f.fun?FB_FUN[f.fun-1]:'1 is not fun, 5 is loved it';$('fbAll').textContent=fbText()}
+  $('fbWord').textContent=f.fun?FB_FUN[f.fun-1]:'1 is not fun, 5 is loved it';$('fbAll').textContent=fbText();
+  const s=document.querySelector('[data-act="fbsend"]');if(s&&s.textContent==='Sent ✓'){s.disabled=false;s.textContent='Send again'}}
 // the game waits while this is open, then carries on where it was
 function openFeedback(){const f=fbState(),share=!!navigator.share;ui.fbFrom=ui.modal;ui.modal='feedback';if(TUT.on&&!TUT.paused){TUT.paused=true;ui.fbTut=true}
   modal('<div class="mhead"><h3>Send feedback</h3>'+btn('fbback','Back')+'</div><div class="fb">'+
    '<p id="fbQ1"><b>Was it fun?</b> <span class="kbd" id="fbWord"></span></p><div class="fbrow" role="group" aria-labelledby="fbQ1">'+FB_FUN.map((w,i)=>'<button class="btn" data-act="fbfun" data-arg="'+(i+1)+'" aria-label="'+(i+1)+', '+w+'">'+(i+1)+'</button>').join('')+'</div>'+
    '<p><label for="fbTxt"><b>What confused you?</b></label></p><textarea id="fbTxt" rows="3" maxlength="1500" placeholder="A rule, a card, a button, anything">'+esc(f.text)+'</textarea>'+
    '<p id="fbQ3"><b>Would you play again?</b></p><div class="fbrow" role="group" aria-labelledby="fbQ3">'+FB_AGAIN.map((w,i)=>btn('fbagain',w,{arg:String(i)})).join('')+'</div>'+
-   '<div class="fbsend">'+(share?btn('fbshare','Send…',{cls:'primary big'})+btn('fbcopy','Copy instead'):btn('fbcopy','Copy my feedback',{cls:'primary big'}))+'</div>'+
-   '<p class="kbd" id="fbMsg" role="status">'+(share?'Opens your share menu. Pick the person who asked you to test.':'Then paste it in a message to the person who asked you to test.')+'</p>'+
+   '<div class="fbsend">'+(FB_URL?btn('fbsend','Send feedback',{cls:'primary big'})+'<div class="fbrow" id="fbOther" hidden>'+(share?btn('fbshare','Share instead'):'')+btn('fbcopy','Copy instead')+'</div>':share?btn('fbshare','Send…',{cls:'primary big'})+btn('fbcopy','Copy instead'):btn('fbcopy','Copy my feedback',{cls:'primary big'}))+'</div>'+
+   '<p class="kbd" id="fbMsg" role="status">'+(FB_URL?'Goes straight to the person who made the game.':share?'Opens your share menu. Pick the person who asked you to test.':'Then paste it in a message to the person who asked you to test.')+'</p>'+
    '<details><summary>See exactly what is sent</summary><pre id="fbAll"></pre></details></div>');
   $('fbTxt').oninput=e=>{fbState().text=e.target.value;fbSync()};fbSync()}
+async function fbSend(){const f=fbState(),el=document.querySelector('[data-act="fbsend"]'),say=t=>{const m=$('fbMsg');if(m)m.textContent=t};if(!el||el.disabled)return;
+  if(!f.fun&&f.again==null&&!f.text.trim())return say('Answer at least one question first.');
+  const text=fbText(),key=[f.fun,f.again,f.text.trim()].join('|');if(f.key!==key){f.key=key;f.id=gsNewId()}// a retry keeps its id, so it is stored once
+  el.disabled=true;el.textContent='Sending…';say('');const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);let ok=false;
+  // a plain text body: the browser then lets the page read the answer, so "arrived" is only said when it is true
+  try{const r=await fetch(FB_URL,{method:'POST',body:JSON.stringify({id:f.id,version:VERSION,fun:f.fun,again:f.again==null?'':FB_AGAIN[f.again],confused:f.text.trim(),text}),signal:c.signal});ok=(await r.json()).ok===true}catch(e){}
+  clearTimeout(t);el.textContent=ok?'Sent ✓':'Try again';el.disabled=ok;const o=$('fbOther');if(o&&el.isConnected)o.hidden=ok;
+  if(el.isConnected)say(ok?'Thank you! Your feedback has arrived.':'That didn’t go through, and your answers are still here. Try again, or send them yourself.')}
 async function fbShare(){const say=t=>{const m=$('fbMsg');if(m)m.textContent=t};
   try{await navigator.share({title:'Playtest feedback',text:fbText()});say('Thank you! If a message opened, remember to press send there.')}
   catch(e){say(e&&e.name==='AbortError'?'Nothing was sent. Tap Send to try again, or copy it instead.':'The share menu did not open here. Use Copy instead, then paste it in a message.')}}
@@ -1572,7 +1582,7 @@ function onAct(act,arg){const G=Engine.G;if(G&&ui.started&&TURN_ACTS.includes(ac
   case'menu':if(TUT.on){tutStop();break}openMenu();break;case'newgame':if(TUT.on){tutStop();break}forceClose();openMenu();break;
   case'tutorial':tutStart(false,'basic');break;case'tutwatch':tutStart(true,'basic');break;case'tutadv':tutStart(TUT.on&&TUT.watch,'adv');break;case'tutagain':tutStart(TUT.watch,TUT.lesson);break;case'tutnext':tutNext();break;case'tutquit':tutStop(arg);break;
   case'tutpause':TUT.paused=!TUT.paused;if(!TUT.paused&&TUT.resume){const f=TUT.resume;TUT.resume=null;f()}render();break;case'tuttake':TUT.watch=false;TUT.paused=false;TUT.resume=null;TUT.tok++;tutRun();break;
-  case'fullmenu':ui.fullMenu=true;openMenu();break;case'feedback':openFeedback();break;case'fbback':closeModal();break;case'fbfun':fbState().fun=+arg;fbSync();break;case'fbagain':fbState().again=+arg;fbSync();break;case'fbshare':fbShare();break;case'fbcopy':fbCopy();break;
+  case'fullmenu':ui.fullMenu=true;openMenu();break;case'feedback':openFeedback();break;case'fbback':closeModal();break;case'fbfun':fbState().fun=+arg;fbSync();break;case'fbagain':fbState().again=+arg;fbSync();break;case'fbsend':fbSend();break;case'fbshare':fbShare();break;case'fbcopy':fbCopy();break;
   case'firstgame':case'start':{const f1=act==='firstgame',val=(id,d)=>f1?d:(($(id).value||'').trim()||d);if(!f1){ui.names=[val('n0','Player 1').slice(0,16),val('n1','Player 2').slice(0,16)];saveNames()}
     Object.assign(ui.settings,CLASSIC,Object.fromEntries(KEPT.map(k=>[k,ui.settings[k]])));saveSettings();
     ui.rules=f1?'original':$('mRules').value;try{localStorage.setItem('alp.rules',ui.rules)}catch(e){}

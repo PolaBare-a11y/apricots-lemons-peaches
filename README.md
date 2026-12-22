@@ -21,13 +21,13 @@ You can play against the computer or pass one device between two people. The com
 
 ## Playtesting
 
-Choose **Feedback** (💬) on the start screen, during a game or when it ends, and answer three short questions. Your device's share menu then opens with your answers, the log of your current or last game and your screen size, and you choose who gets it. You can read all of it before you send it.
+Choose **Feedback** (💬) on the start screen, during a game or when it ends, and answer three short questions. **Send feedback** then sends your answers, the log of your current or last game and your screen size to a private sheet that only the game's maker reads. The log includes the player names you typed. You can read all of it before you send it, and nothing is sent until you tap the button. If sending fails, you can share or copy it instead.
 
 The version number is on the start screen and in every log.
 
 ## Your saved games
 
-The game keeps logs of your recent games in your own browser and sends nothing anywhere, unless you choose to share your feedback. To read or download them, choose **Export** beside the battle log, then **All saved games**. Clearing your browser's data for this site deletes them.
+The game keeps logs of your recent games in your own browser and sends nothing anywhere, unless you choose to send feedback. To read or download them, choose **Export** beside the battle log, then **All saved games**. Clearing your browser's data for this site deletes them.
 
 ## Running your own copy
 
