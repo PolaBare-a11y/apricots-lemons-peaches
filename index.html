@@ -385,6 +385,16 @@ body.tut #bar>.hint{display:none}
 @keyframes tutg{50%{outline-color:#ff8fb8;outline-offset:6px}}
 @media(prefers-reduced-motion:reduce){.tutglow{animation:none}}
 @media(max-width:600px){.coach{padding:6px 8px;gap:6px}.coach .ctxt{font-size:13px;line-height:1.35}.coach .say{min-height:calc(1.35em*5)}.coach .lemon::before{font-size:22px}}
+/* ---------- drag and drop (mouse and pen) ---------- */
+#hand,#board{user-select:none;-webkit-user-select:none}
+@media(hover:hover) and (pointer:fine){#hand [data-cid],.slot.ready .card,.slot .card.staged{cursor:grab}}
+html.dragging,html.dragging *{cursor:grabbing!important}
+.dragcard{position:fixed;left:0;top:0;z-index:45;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45))}
+.card.dragsrc{opacity:.3}
+.slot.target.dropover{background:rgba(57,181,74,.6);box-shadow:0 0 0 5px #39b54a,0 0 26px rgba(57,181,74,.9);animation:none}
+#dropask{position:fixed;z-index:48;width:max-content;max-width:min(270px,calc(100% - 16px));background:var(--cream);color:var(--ink);border:3px solid var(--out);border-radius:16px;box-shadow:0 6px 0 var(--out),0 10px 30px rgba(0,0,0,.35);padding:10px 12px 12px;animation:tin .18s ease-out both}
+#dropask p{margin:0 0 8px;font-weight:800;font-size:15px;line-height:1.3}
+#dropask .acts{display:flex;flex-direction:column;gap:7px}
 </style>
 </head>
 <body>
@@ -429,7 +439,7 @@ const RANKAB={1:'search',2:'flip',3:'mirror',11:'kamikaze',12:'fusion',13:'ladde
 function rl(r){return r===1?'A':r===11?'J':r===12?'Q':r===13?'K':String(r)}
 function parseCard(cid){const s=cid.slice(-1),r=cid.slice(0,-1);return{rank:r==='A'?1:r==='J'?11:r==='Q'?12:r==='K'?13:+r,suit:s}}
 
-const VERSION='1.2';// shown on the start screen and in every log: raise it with every change to the game
+const VERSION='1.3';// shown on the start screen and in every log: raise it with every change to the game
 const DEFAULTS={theme:'auto',lifeJack10:false,secondWind:false,handSwap:false,oweLock:false,upWait:'none',aceHidden:true,jackBeatsMirror:false,twoFaceUp:false,jackTrade:'off',speed:'normal',firstLifeSafe:false,mirrorAim:'mirrorLane',mirror2:'straight',retreat:false,mustAttack:false,twoRevealLife:false,setupTraps:false,lifeLossDraw:0,mirrorDiagonal:false,trapsSpent:false,queenNoAction:false,postDeploy:'traps',handNoChain:false,noPictureFusion:false,fusionEndsOnHit:false,showHelp:false,ladderCap:0,ladderBase:false,ladderEndsFusion:false,aceNoKing:false,ladderPierce:false,noFrontOverflow:false,reflectOverflow:false,switchUsesLane:false,jackAttackDies:false,catchUpDraw:false,handAttack:false,laneOnly:false,rows:false,firstTurn:'free',attackFirst:true,twoAttacks:true,switchEndsTurn:true,fusionKeep:false,lifePoints:0,lpDamage:'strength',lpOverflow:true,lpLadder:3,lpCap:0,mirrorChain:true,mirrorFromHand:true,setupFaceDown:true,pairFusion:true,chainCap:15,chainUncapped:true,deployAttack:false,queenSoldier:false,jackOffensive:false,jackFront:'ask',lifeAbility:'ask',defendFromHand:false,lifeCombat:'destroy',ladderReflect:'yes',ladderLane:'same',courtStrength:'10',actionsPerTurn:'many',twoTargets:'any',modeSwitch:true,aceAce:true,deckOut:'none'};
 const ORIGINAL={handSwap:'queen',oweLock:true,upWait:'card',jackBeatsMirror:true,twoFaceUp:true,jackTrade:'dies',mirrorAim:'angle',mirror2:'angle',retreat:'defence',mustAttack:'second',twoRevealLife:true,lifeCombat:'compare',setupTraps:true,mirrorDiagonal:true,trapsSpent:true,queenNoAction:true,pairFusion:false,fusionKeep:false,lifePoints:0,rows:false,deckOut:'reshuffle',deployAttack:true};// the game as remembered: 2 Life cards each
 const CLASSIC={postDeploy:'none',fusionEndsOnHit:true,reflectOverflow:true,firstTurn:'one',ladderPierce:true,fusionKeep:true,catchUpDraw:false,laneOnly:false,switchUsesLane:true,jackAttackDies:true,handAttack:true,catchUpDraw:false,rows:true,queenSoldier:true,lifePoints:40,lpDamage:'strength',lpOverflow:true,lpLadder:3,mirrorChain:true,mirrorFromHand:false,chainCap:15,setupFaceDown:true,pairFusion:true,attackFirst:true,twoAttacks:true,switchEndsTurn:true,deckOut:'reshuffle'};
@@ -1141,7 +1151,7 @@ function stripHTML(p,v,isTop){const G=Engine.G,P=G.players[p],n=Engine.lives(p);
   return '<span class="turnarrow" aria-hidden="true">▶</span><span class="chip p'+p+'"><span class="dot"></span>'+pname(p)+cpu+act+(G.active===p&&G.phase!=='over'?'<span class="sr"> (to play)</span>':'')+'</span>'+(lifeHTML||'<span class="lives">Life '+hearts+'</span>')+'<span class="minihand">'+(isTop||v.priv!==p?'<span class="fan">'+fan+'</span>':'')+P.hand.length+' in hand</span>'}
 
 function render(){const G=Engine.G;if(!G||!ui.started)return;ui.next={};
-  const rects={};document.querySelectorAll('[data-k]').forEach(el=>{rects[el.dataset.k]=el.getBoundingClientRect()});
+  const rects={};document.querySelectorAll('[data-k]').forEach(el=>{rects[el.dataset.k]=el.getBoundingClientRect()});if(ui.dropFrom)rects[ui.dropFrom.k]=ui.dropFrom.r;dragReset();
   const v=view(),targets=G.phase==='setup'?(v.handover?new Set:setupTargets()):targetsFor(),top=v.top,bot=v.bottom;
   const mt=p=>G.active===p&&G.phase!=='over'?' myturn':'';
   $('topStrip').className='strip p'+top+mt(top);$('topStrip').innerHTML=stripHTML(top,v,true);
@@ -1163,11 +1173,11 @@ function render(){const G=Engine.G;if(!G||!ui.started)return;ui.next={};
   $('board').innerHTML=b;
   renderHand(v);renderBar(v);tutPaint();renderLog();renderDecision(v);renderHandover(v);
   ui.prev=ui.next;
+  $('table').classList.toggle('nohelp',!ui.settings.showHelp);
+  const fk=innerWidth+'x'+innerHeight+(G.phase==='setup'?'s':'p');if(fk!==ui.fitKey){ui.fitKey=fk;fitBoard()}// before animate(): a card in flight would count as overflow and shrink the board
   animate(rects);
   document.querySelectorAll('.card.flipin').forEach(el=>requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('down'))));
   if(G.phase==='over'&&!ui.shownOver&&!v.handover){ui.shownOver=true;showGameOver()}
-  $('table').classList.toggle('nohelp',!ui.settings.showHelp);
-  const fk=innerWidth+'x'+innerHeight+(G.phase==='setup'?'s':'p');if(fk!==ui.fitKey){ui.fitKey=fk;fitBoard()}
   tutGlow();aiSchedule();gsTick()}
 
 function fitBoard(){const t=$('table');if(!t||!ui.started)return;const prev=parseFloat(t.style.getPropertyValue('--ch'))||0;t.style.setProperty('--avail',Math.max(300,innerHeight-t.getBoundingClientRect().top-(document.scrollingElement||document.documentElement).scrollTop)+'px');
@@ -1333,6 +1343,7 @@ function openGuideOriginal(){ui.modal='guide';
   '<p><b>Goal.</b> Destroy both of your opponent’s Life cards.</p>'+
   '<p><b>Table.</b> Each player has two lanes. In each lane there is a front card (face-up in Attack, or face-down in Defence) and a face-down Life card behind it.</p>'+
   '<p><b>Your turn.</b> Draw a card, play action cards, place cards (a card placed in Attack can attack straight away), then attack with one of your Attack cards. An attack hits the front card in a lane, or the Life card if the lane is open. A Life card battles like any card: it is lost only to a stronger attack; a weaker attacker is destroyed, and a tie loses both.</p>'+
+  '<p><b>Drag and drop.</b> On a computer, you can also drag a card from your hand onto a space, or drag one of your Attack cards onto its target. You are asked to confirm before it attacks.</p>'+
   '<p><b>Traps.</b> A front card can be face-down, at setup or later, as a trap or blocker. It can’t attack until you turn it face-up.</p>'+
   '<p><b>Ace: Search.</b> Take any card from the discard pile into your hand. Your opponent isn’t told which one.</p>'+
   '<p><b>Swap.</b> Once per turn, before you attack, you can swap one of your face-down front cards for a card from your hand (face-up or face-down). The old card goes to the discard pile, and that lane can’t attack this turn.</p>'+(ui.settings.secondWind?'<p><b>Second wind (option is on).</b> The first player to lose a Life card gets a new face-down Life card from the deck, once per game.</p>':'')+'<p><b>Trade in a Queen.</b> Once per turn, before you attack, you can discard a Queen from your hand and draw a new card.</p>'+'<p><b>Moving up.</b> You can move one of your face-down front cards up into Attack (face-up). It can attack, or Ladder, from your next turn.</p>'+'<p><b>No passing twice in a row.</b> If you didn’t attack on your last turn, you must attack this turn if any of your Attack cards can. While you owe that attack, a card that could attack can’t be moved down or swapped out.</p>'+'<p><b>2: Switch & Flip.</b> When attacked (face-up or face-down), it flips the attacker face-down into Defence. As an action, flip a front card between Attack and Defence, or turn one of your opponent’s Life cards face-up for good (it stays where it is and keeps its powers, but now everyone knows what it is). As a Life card, when attacked it flips the attacker face-down and survives.</p>'+
@@ -1351,6 +1362,7 @@ function openGuide(){if((ui.started&&Engine.G?Engine.G.settings.lifePoints:ui.ru
   '<p><b>Goal.</b> Each player starts with '+L+' life points. Bring your opponent to 0.</p>'+
   '<p><b>Setup.</b> Each player is dealt seven cards and sets up two lanes: an Attack card in front (face-up, or face-down as a trap) and a face-down Defence card behind it. The first player sets up first. Against the computer, who goes first is random.</p>'+
   '<p><b>Your turn.</b> 1. Draw a card. 2. Play action cards and place cards from your hand. A card placed into Attack can attack straight away; you can also place one face-down in an Attack space as a trap (it can’t attack until moved into Attack). Moving a Defence card up into an empty Attack space uses that lane’s attack. 3. Each of your Attack cards can attack once (on the very first turn of the game, the first player gets only one attack). Once you start attacking, you can’t place, move or play cards any more (a King’s Ladder still counts as an attack). 4. End your turn.</p>'+
+  '<p><b>Drag and drop.</b> On a computer, you can also drag a card from your hand onto a space, or drag one of your Attack cards onto its target. You are asked to confirm before it attacks.</p>'+
   '<p><b>Attacking.</b> In each lane you have to get through the Attack card, then the Defence card, before you can hit the player. A lane with nothing in it can be hit directly for the attacker’s full value. Numbers fight at their value (Ace 1); Jack, Queen and King are 10. The higher card wins and the loser is discarded; a tie destroys both. A face-down card is turned face-up when attacked.</p>'+
   '<p><b>Overflow.</b> If you beat the last card in a lane, the difference goes through to the player (a 10 that beats a 4 does 6). A card with a Defence card behind it soaks the whole hit.</p>'+
   '<p><b>Deck.</b> When the deck runs out, the discard pile is shuffled into a new deck.</p>'+
@@ -1588,6 +1600,7 @@ function onAct(act,arg){const G=Engine.G;if(G&&ui.started&&TURN_ACTS.includes(ac
   case'end':{const r=Engine.endTurn(G.active);setErr(r);clearSel();render();break}
   case'answer':{const q=G.pending;if(!q)break;const o=q.options[+arg];if(!o)break;if(ui.modal==='block')forceClose();const r=Engine.answer(o.value);setErr(r);render();break}
   case'resetset':{ui.settings=Object.assign({},DEFAULTS,CLASSIC,{_v:8});if(G&&ui.started)KEPT.forEach(k=>{if(k!=='lifePoints')G.settings[k]=ui.settings[k]})}saveSettings();openSettings();render();break;
+  case'dropopt':dropPick(+arg);break;
   case'resign':forceClose();Engine.resign(G.active);ui.viewer=G.active;render();break}}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a&&a.dataset.why){e.preventDefault();ui.err=a.dataset.why;ui.errWhy=true;render();return}if(a&&!a.disabled){e.preventDefault();onAct(a.dataset.act,a.dataset.arg);return}
   if(e.target===$('modalWrap')){closeModal();return}
@@ -1599,6 +1612,105 @@ function applyTheme(){const t=ui.settings&&ui.settings.theme||'auto';document.bo
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modalWrap').hidden)closeModal();else{clearSel();if(Engine.G)render()}}});
 window.addEventListener('resize',()=>{if(Engine.G&&ui.started){ui.fitKey=null;render()}});
+
+/* =====================================================================
+   DRAG AND DROP (mouse and pen; touch keeps tap to choose)
+   Drag a hand card onto a space to place it, or a ready Attack card onto a
+   target to attack. An attack, or a card that could go face-up or face-down,
+   asks first in a small box beside the space. Every move goes through the
+   same Engine calls as tapping. Any render() ends a drag in progress.
+   ===================================================================== */
+const DRAG={pend:null,on:null,ask:null,block:false};
+function dragSource(t){const G=Engine.G;if(!G||!ui.started||ui.ai[G.active]||G.pending||G.phase!=='setup'&&G.phase!=='play'||view().handover)return null;
+  const h=t.closest('#hand [data-cid]');if(h)return{from:'hand',cid:h.dataset.cid};
+  const s=t.closest('#board .slot');if(!s||+s.dataset.p!==G.active)return null;const z=s.dataset.z,l=+s.dataset.l;
+  if(G.phase==='setup'){const c=ui.staging[z][l];return c?{from:'staged',cid:c,z,l}:null}
+  const c=G.players[G.active][z][l];return c&&(z==='front'||rows())?{from:z,cid:c.cid,z,l}:null}
+// where the card may go: slot key -> what dropping it there does
+function dropMap(s){const G=Engine.G,me=G.active,P=G.players[me],m={},own=(z,l)=>z[0]+me+l,lanes=[0,1];
+  if(G.phase==='setup')lanes.forEach(l=>{if(Engine.canFront(s.cid))m[own('front',l)]='stage';if(!classic()||rows())m[own('life',l)]='stage'});
+  else if(s.from==='hand'){if(!G.attackDone)lanes.forEach(l=>{if(!P.front[l]&&Engine.canFront(s.cid))m[own('front',l)]='place';if(rows()&&!P.life[l])m[own('life',l)]='defence'})}
+  else if(s.from==='front'){if(!Engine.canAttackWith(me,s.l))Engine.targetsFrom(me,s.l).forEach(r=>{m[(r.zone==='player'?'l':r.zone[0])+r.p+r.lane]='attack'});
+    if(rows()&&P.front[s.l].mode==='attack'&&!P.front[s.l].fused.length&&!P.life[s.l]&&!Engine.switchCheck(me,s.l))m[own('life',s.l)]='down'}
+  else if(!Engine.promoteCheck(me,s.l))m[own('front',s.l)]='up';
+  if(s.from==='staged')delete m[own(s.z,s.l)];
+  return m}
+function whyNotDrop(s,p,z,l){const G=Engine.G,me=G.active;
+  if(G.phase==='setup')return p!==me?'Set up your cards on your own side of the table.':'That card can’t go there.';
+  if(s.from==='hand'){const ab=RANKAB[parseCard(s.cid).rank];
+    if(['search','flip','fusion','ladder'].includes(ab)&&(p!==me||G.players[me][z][l]||!Engine.canFront(s.cid))){ui.sel={kind:'hand',cid:s.cid};return 'To play '+Engine.cname(s.cid)+' for its power, use the “Play '+ABN[ab]+'” button.'}
+    if(p!==me)return 'You can only place cards on your own side.';if(G.attackDone)return 'Cards are placed before your first attack.';
+    if(z==='life'&&!rows())return 'Life cards are only chosen at the start of the game.';
+    if(!G.players[me][z][l])return 'That card can’t go there.';
+    return 'That space already has a card.'+(G.settings.retreat&&G.players[me].front[l].mode==='defence'?' To replace a face-down card, click it and choose Swap.':'')}
+  if(s.from==='life')return 'A Defence card can only move up into the Attack space in front of it.';
+  if(p===me)return rows()?'That card can’t move there. To attack, drag it onto an opposing card.':'To attack, drag your card onto an opposing card.';
+  if(z==='life'&&!classic()&&G.players[p].front[l])return 'Beat the card in front of that Life card first, or climb over it with a King.';
+  ui.sel={kind:'front',p:me,lane:s.l};ui.step='attack-target';const w=whyNotTarget(p,z,l);clearSel();return w}
+function slotUnder(x,y){return[...document.querySelectorAll('#board .slot')].find(e=>{const r=e.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom})||null}
+const cardEl=cid=>document.querySelector('#hand [data-k="'+cid+'"],#board .slot [data-k="'+cid+'"]');
+const midOf=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+function ghostTo(g,x,y,k){g.style.transform='translate('+(x-g.w/2)+'px,'+(y-g.h/2)+'px) scale('+(k||1)+')';g.x=x;g.y=y}
+function ghostRect(g){return{left:g.x-g.w/2,top:g.y-g.h/2,width:g.w,height:g.h}}
+function dragStart(e){const s=DRAG.pend.src;DRAG.block=true;
+  if(ui.sel||ui.step||ui.err){clearSel();ui.err='';render()}
+  const el=cardEl(s.cid),map=dropMap(s);DRAG.pend=null;if(!el)return;
+  if((s.from==='front'||s.from==='life')&&!Object.keys(map).length){const me=Engine.G.active;
+    ui.err=s.from==='life'?Engine.promoteCheck(me,s.l):Engine.canAttackWith(me,s.l)||'There is nothing this card can attack.';render();return}
+  const [cx,cy]=midOf(el),g=document.createElement('div');g.className='dragcard';g.w=el.offsetWidth;g.h=el.offsetHeight;
+  g.style.cssText='width:'+g.w+'px;height:'+g.h+'px;--cw:'+g.w+'px;--ch:'+g.h+'px';g.innerHTML='<div class="card"><div class="inner">'+faceHTML(s.cid,false)+'</div></div>';document.body.appendChild(g);
+  DRAG.on={src:s,map,g,dx:cx-e.clientX,dy:cy-e.clientY,over:null};el.classList.add('dragsrc');document.documentElement.classList.add('dragging');
+  try{document.documentElement.setPointerCapture(e.pointerId)}catch(x){}
+  Object.keys(map).forEach(k=>{const t=document.querySelector('[data-key="'+k+'"]');if(t)t.classList.add('target')});dragMove(e)}
+function dragMove(e){const d=DRAG.on;ghostTo(d.g,e.clientX+d.dx,e.clientY+d.dy,1.06);
+  // the pointer decides; if it is between spaces, the middle of the card does
+  const over=slotUnder(e.clientX,e.clientY)||slotUnder(d.g.x,d.g.y);if(over===d.over)return;
+  if(d.over)d.over.classList.remove('dropover');d.over=over;if(over&&d.map[over.dataset.key])over.classList.add('dropover')}
+function dragReset(){const d=DRAG.on;if(d)d.g.remove();if(DRAG.ask)DRAG.ask.box.remove();DRAG.on=DRAG.ask=DRAG.pend=null;document.documentElement.classList.remove('dragging');
+  document.querySelectorAll('.dragsrc,.dropover').forEach(e=>e.classList.remove('dragsrc','dropover'))}
+// the card goes back where it came from
+function dragBack(){const d=DRAG.on;if(!d)return;const g=d.g;DRAG.on=null;d.g=null;if(DRAG.ask)DRAG.ask.box.remove();DRAG.ask=null;render();
+  const el=cardEl(d.src.cid);if(!el||calm()){g.remove();return}
+  const [x,y]=midOf(el),done=()=>{g.remove();el.classList.remove('dragsrc')};el.classList.add('dragsrc');
+  g.animate([{transform:g.style.transform},{transform:'translate('+(x-g.w/2)+'px,'+(y-g.h/2)+'px)'}],{duration:220,easing:'ease-out',fill:'forwards'}).onfinish=done;setTimeout(done,400)}
+// make the move, sliding the card in from where it was let go
+function dropDo(f){const d=DRAG.on;ui.dropFrom={k:d.src.cid,r:ghostRect(d.g)};f();ui.dropFrom=null}
+function dragDrop(){const d=DRAG.on,s=d.src,G=Engine.G,me=G.active,o=d.over;document.documentElement.classList.remove('dragging');
+  if(!o){if(s.from==='staged'){const h=$('hand').getBoundingClientRect();if(d.g.x>=h.left&&d.g.x<=h.right&&d.g.y>=h.top&&d.g.y<=h.bottom)return dropDo(()=>{ui.staging[s.z][s.l]=null;render()})}return dragBack()}
+  const key=o.dataset.key,p=+o.dataset.p,z=o.dataset.z,l=+o.dataset.l,act=d.map[key];
+  if(!act){if(!(s.z===z&&s.l===l&&p===me))ui.err=whyNotDrop(s,p,z,l);return dragBack()}
+  if(act==='stage')return dropDo(()=>{const st=ui.staging,was=st[z][l],dn=st.down;st[z][l]=s.cid;
+    if(s.from==='staged'){st[s.z][s.l]=was;if(z==='front'&&s.z==='front')[dn[l],dn[s.l]]=[dn[s.l],dn[l]]}// two placed cards trade places
+    ui.err='';render()});
+  if(act==='defence')return dropDo(()=>doAct(Engine.deploy(me,s.cid,l,'defence')));
+  if(act==='up')return dropDo(()=>doAct(Engine.promote(me,l)));
+  if(act==='down')return dropDo(()=>doAct(Engine.switchMode(me,l)));
+  const c=Engine.cname(s.cid);
+  if(act==='place'){ghostTo(d.g,...midOf(o));
+    return dropAsk(o,'Place '+c+' in Lane '+LN[l],[{t:'Face-up in Attack',f:()=>dropDo(()=>doAct(Engine.deploy(me,s.cid,l,'attack')))},
+      {t:rows()?'Face-down (trap)':'Face-down (trap or blocker)',f:()=>dropDo(()=>doAct(Engine.deploy(me,s.cid,l,rows()?'trap':'defence')))}])}
+  const r=Engine.targetsFrom(me,s.l).find(t=>t.lane===l),pub=r.zone!=='player'&&Engine.isPublic(r),n=pname(r.p),
+    what=r.zone==='player'?n+' directly':n+'’s '+(pub?Engine.cname(G.players[r.p][r.zone][r.lane].cid)+' (strength '+Engine.strengthOf(r)+')':'face-down '+(r.zone==='life'?(rows()?'Defence card':'Life card'):'card'));
+  const el=cardEl(s.cid);if(el)ghostTo(d.g,...midOf(el));d.g.style.visibility='hidden';if(el){el.classList.remove('dragsrc');el.closest('.slot').classList.add('chosen')}// the attacker waits at home
+  dropAsk(o,'Attack '+what+' with your '+c+' (strength '+Engine.strengthOf({p:me,zone:'front',lane:s.l})+')?',[{t:'Attack!',f:()=>doAct(Engine.attack(me,s.l,l))}])}
+function dropAsk(slot,title,opts){const box=document.createElement('div');box.id='dropask';box.setAttribute('role','dialog');box.setAttribute('aria-label',title);
+  document.querySelectorAll('#board .target').forEach(t=>{if(t!==slot)t.classList.remove('target')});
+  box.innerHTML='<p>'+title+'</p><div class="acts">'+opts.map((o,i)=>btn('dropopt',o.t,{arg:i,cls:i?'':'primary'})).join('')+btn('dropopt','Cancel',{arg:-1})+'</div>';document.body.appendChild(box);DRAG.ask={box,opts};
+  // beside the space, on the outside of the board when there is room
+  const r=slot.getBoundingClientRect(),w=box.offsetWidth,h=box.offsetHeight,left=r.left-w-14,right=r.right+14,fits=x=>x>=8&&x+w<=innerWidth-8;
+  let x=(slot.dataset.l==='0'?[left,right]:[right,left]).find(fits),y=r.top+r.height/2-h/2;
+  if(x==null){x=r.left+r.width/2-w/2;y=r.bottom+10;if(y+h>innerHeight-8)y=r.top-h-10}
+  box.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';box.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px';
+  box.querySelector('.btn').focus({preventScroll:true})}
+function dropPick(i){const a=DRAG.ask;if(!a)return;if(i<0||!a.opts[i])return dragBack();a.opts[i].f()}
+document.addEventListener('pointerdown',e=>{DRAG.block=false;if(DRAG.ask&&!e.target.closest('#dropask')){dragBack();DRAG.block=true;return}
+  if(e.button||!e.isPrimary||e.pointerType==='touch'||DRAG.on||DRAG.ask)return;const src=dragSource(e.target);if(src)DRAG.pend={src,x:e.clientX,y:e.clientY}},true);
+document.addEventListener('pointermove',e=>{if(DRAG.pend){if(!e.buttons){DRAG.pend=null;return}if(Math.hypot(e.clientX-DRAG.pend.x,e.clientY-DRAG.pend.y)>6)dragStart(e)}
+  else if(DRAG.on&&!DRAG.ask){if(e.buttons)dragMove(e);else dragBack()}});
+document.addEventListener('pointerup',()=>{DRAG.pend=null;if(DRAG.on&&!DRAG.ask)dragDrop()});
+document.addEventListener('pointercancel',()=>{DRAG.pend=null;if(DRAG.on&&!DRAG.ask)dragBack()});
+// letting go of a dragged card is not also a click on what lies under it
+document.addEventListener('click',e=>{if(DRAG.block&&e.detail){DRAG.block=false;e.stopPropagation();e.preventDefault()}},true);
 
 /* =====================================================================
    TUTORIAL: coached lessons of the Original rules against "Peach", by Lemon.
