@@ -361,6 +361,8 @@ body.dark .scrim{background:rgba(0,0,0,.6)}
 body.dark .refcard,body.dark .setrow{border-color:#4a3424}
 body.dark select,body.dark input[type=text]{background:#1d140d;color:var(--ink)}
 body.dark .kbd,body.dark .note{color:var(--muted)}
+.btn.mini{min-height:34px;padding:4px 10px;font-size:13px;margin-left:8px}.welcome .btn.mini{width:auto;margin-top:0}
+@media(max-width:430px){header .fruits{display:none}header .fbtop{padding:6px 7px}}
 .btn.big{min-height:52px;font-size:18px;width:100%}
 .ver{text-align:center;margin-top:10px}
 .linkbtn{background:none;border:0;padding:6px 2px;font:inherit;font-weight:700;color:inherit;text-decoration:underline;cursor:pointer}.names label[hidden]{display:none}.welcome{text-align:center}.welcome h3{font-size:26px}.welcome .btn{width:100%;margin-top:10px}
@@ -395,6 +397,7 @@ body.tut #bar>.hint{display:none}
       <button class="btn logbtn" data-act="log">Log</button>
       <button class="btn" data-act="discard">Discard</button>
       <button class="btn" data-act="menu">New<span class="lg"> game</span></button>
+      <button class="btn fbtop" data-act="feedback" aria-label="Send feedback" title="Send feedback">💬<span class="lg"> Feedback</span></button>
     </nav>
   </header>
   <main>
@@ -426,7 +429,7 @@ const RANKAB={1:'search',2:'flip',3:'mirror',11:'kamikaze',12:'fusion',13:'ladde
 function rl(r){return r===1?'A':r===11?'J':r===12?'Q':r===13?'K':String(r)}
 function parseCard(cid){const s=cid.slice(-1),r=cid.slice(0,-1);return{rank:r==='A'?1:r==='J'?11:r==='Q'?12:r==='K'?13:+r,suit:s}}
 
-const VERSION='1.1';// shown on the start screen and in every log: raise it with every change to the game
+const VERSION='1.2';// shown on the start screen and in every log: raise it with every change to the game
 const DEFAULTS={theme:'auto',lifeJack10:false,secondWind:false,handSwap:false,oweLock:false,upWait:'none',aceHidden:true,jackBeatsMirror:false,twoFaceUp:false,jackTrade:'off',speed:'normal',firstLifeSafe:false,mirrorAim:'mirrorLane',mirror2:'straight',retreat:false,mustAttack:false,twoRevealLife:false,setupTraps:false,lifeLossDraw:0,mirrorDiagonal:false,trapsSpent:false,queenNoAction:false,postDeploy:'traps',handNoChain:false,noPictureFusion:false,fusionEndsOnHit:false,showHelp:false,ladderCap:0,ladderBase:false,ladderEndsFusion:false,aceNoKing:false,ladderPierce:false,noFrontOverflow:false,reflectOverflow:false,switchUsesLane:false,jackAttackDies:false,catchUpDraw:false,handAttack:false,laneOnly:false,rows:false,firstTurn:'free',attackFirst:true,twoAttacks:true,switchEndsTurn:true,fusionKeep:false,lifePoints:0,lpDamage:'strength',lpOverflow:true,lpLadder:3,lpCap:0,mirrorChain:true,mirrorFromHand:true,setupFaceDown:true,pairFusion:true,chainCap:15,chainUncapped:true,deployAttack:false,queenSoldier:false,jackOffensive:false,jackFront:'ask',lifeAbility:'ask',defendFromHand:false,lifeCombat:'destroy',ladderReflect:'yes',ladderLane:'same',courtStrength:'10',actionsPerTurn:'many',twoTargets:'any',modeSwitch:true,aceAce:true,deckOut:'none'};
 const ORIGINAL={handSwap:'queen',oweLock:true,upWait:'card',jackBeatsMirror:true,twoFaceUp:true,jackTrade:'dies',mirrorAim:'angle',mirror2:'angle',retreat:'defence',mustAttack:'second',twoRevealLife:true,lifeCombat:'compare',setupTraps:true,mirrorDiagonal:true,trapsSpent:true,queenNoAction:true,pairFusion:false,fusionKeep:false,lifePoints:0,rows:false,deckOut:'reshuffle',deployAttack:true};// the game as remembered: 2 Life cards each
 const CLASSIC={postDeploy:'none',fusionEndsOnHit:true,reflectOverflow:true,firstTurn:'one',ladderPierce:true,fusionKeep:true,catchUpDraw:false,laneOnly:false,switchUsesLane:true,jackAttackDies:true,handAttack:true,catchUpDraw:false,rows:true,queenSoldier:true,lifePoints:40,lpDamage:'strength',lpOverflow:true,lpLadder:3,mirrorChain:true,mirrorFromHand:false,chainCap:15,setupFaceDown:true,pairFusion:true,attackFirst:true,twoAttacks:true,switchEndsTurn:true,deckOut:'reshuffle'};
@@ -1042,12 +1045,12 @@ const HARD=(function(){
   return{turn,best,moves}})();
 
 function aiReset(){if(ui.aiTimer)clearTimeout(ui.aiTimer);ui.aiTimer=null;ui.aiGen=null;ui.aiQuiet=0;ui.aiLives=null}
-function aiSchedule(){const G=Engine.G;if(TUT.on)return;if(ui.aiTimer||!G||!ui.started||G.phase==='over'||!vsAI())return;
+function aiSchedule(){const G=Engine.G;if(TUT.on||ui.modal==='feedback')return;if(ui.aiTimer||!G||!ui.started||G.phase==='over'||!vsAI())return;
   const need=G.pending?ui.ai[G.pending.player]:ui.ai[G.active];if(!need)return;
   const d=(G.pending?700:(ui.aiGen?750:600))*(ui.aiDelay==null?spd():ui.aiDelay),busy=ui.aiDelay===0?0:Math.max(0,(ui.busyUntil||0)-Date.now());
   ui.aiTimer=setTimeout(aiTick,d+busy)}
 function spd(){const v=ui.settings&&ui.settings.speed;return v==='slow'?1.9:v==='fast'?0.55:1.25}
-function aiTick(){ui.aiTimer=null;if(ui.aiDelay!==0&&ui.busyUntil&&Date.now()<ui.busyUntil){ui.aiTimer=setTimeout(aiTick,ui.busyUntil-Date.now()+60);return}const G=Engine.G;if(!G||G.phase==='over')return;
+function aiTick(){ui.aiTimer=null;if(ui.modal==='feedback')return;if(ui.aiDelay!==0&&ui.busyUntil&&Date.now()<ui.busyUntil){ui.aiTimer=setTimeout(aiTick,ui.busyUntil-Date.now()+60);return}const G=Engine.G;if(!G||G.phase==='over')return;
   try{
     if(G.pending){if(ui.ai[G.pending.player])AI.decide();render();return}
     const p=G.active;if(!ui.ai[p])return;const style=AI.STYLES[ui.aiStyle]||AI.STYLES.balanced;
@@ -1312,7 +1315,8 @@ function dmgPop(e){const st=['topStrip','botStrip'].map($).find(x=>x.classList.c
 
 /* ---------- modals ---------- */
 function modal(html,locked){ui.modalLocked=!!locked;$('modal').innerHTML=html;$('modalWrap').hidden=false}
-function closeModal(){if(ui.modalLocked)return;const was=ui.modal;$('modalWrap').hidden=true;$('modal').innerHTML='';ui.modal=null;if(!ui.started&&was!=='menu')openMenu();else if(was==='export'&&ui.exportFrom==='over'){ui.exportFrom=null;showGameOver()}else if(was==='feedback')showGameOver()}
+function closeModal(){if(ui.modalLocked)return;const was=ui.modal;$('modalWrap').hidden=true;$('modal').innerHTML='';ui.modal=null;if(!ui.started&&was!=='menu')openMenu();else if(was==='export'&&ui.exportFrom==='over'){ui.exportFrom=null;showGameOver()}else if(was==='feedback'){if(ui.fbTut){ui.fbTut=false;TUT.paused=false;const f=TUT.resume;TUT.resume=null;if(f)f()}
+  if(ui.fbFrom==='over')showGameOver();else if(ui.fbFrom==='menu')openMenu();else render()}}
 function forceClose(){ui.modalLocked=false;closeModal()}
 const X='<button class="btn" data-act="close" aria-label="Close">Close</button>';
 function openSettings(){ui.modal='settings';const s=Engine.G&&ui.started?Engine.G.settings:ui.settings;
@@ -1460,7 +1464,7 @@ async function openAllGames(){ui.exportFrom=ui.modal;ui.modal='export';if(ui.all
     $('logText').value=l.length?gsBulkText(l,ui.allShort):''};
   $('allWhich').onchange=fill;$('allCount').onchange=fill;fill()}
 function openLog(){ui.modal='log';modal('<div class="mhead"><h3>Battle log</h3>'+btn('exportlog','Export log')+X+'</div><ol class="log" id="logModal"></ol>');renderLog()}
-const verHTML=()=>'<p class="kbd ver">Version '+VERSION+'</p>';
+const verHTML=()=>'<p class="kbd ver">Version '+VERSION+' '+btn('feedback','💬 Feedback',{cls:'mini'})+'</p>';
 const menuFan=()=>'<div class="bigfan">'+['AH','2S','3D','JC','QH','KS'].map((c,i)=>'<div class="card" style="transform:rotate('+((i-2.5)*9)+'deg) translateY('+Math.abs(i-2.5)*6+'px)"><div class="inner">'+faceHTML(c,false)+'</div></div>').join('')+'</div>';
 // a first visit gets one clear choice instead of the full menu
 function openWelcome(){ui.modal='menu';
@@ -1487,13 +1491,19 @@ function showGameOver(){const G=Engine.G;ui.modal='over';
    The game itself sends nothing: the player picks who gets it, and can read all of it first. */
 const FB_FUN=['Not fun','A bit dull','OK','Fun','Loved it'],FB_AGAIN=['Yes','Maybe','No'];
 function fbState(){if(!ui.fb||ui.fb.game!==ui.gameId)ui.fb={game:ui.gameId,fun:null,again:null,text:''};return ui.fb}
-function fbText(){const f=fbState();return ['Apricots, Lemons & Peaches: playtest feedback (version '+VERSION+')','',
+// [where the player is, the log to attach]: this game if there is one, else the last game kept in this browser
+function fbLog(){const G=Engine.G;
+  if(TUT.on)return['in the '+(TUT.lesson==='adv'?'advanced ':'')+'lesson, step '+(TUT.i+1)+' of '+tutSteps().length,''];
+  if(ui.started&&G)return[G.phase==='over'?'after the game':'in an unfinished game, turn '+G.turn,'Game log:\n'+logShort()];
+  const r=gsLocal()[0];return['on the start screen',r?'Last game ('+gsWhen(r.startedAt)+', '+(r.status==='over'?'finished':'not finished')+'):\n'+r.shortLog:'No games played yet.']}
+function fbText(){const f=fbState(),[where,log]=fbLog();return ['Apricots, Lemons & Peaches: playtest feedback (version '+VERSION+')','',
   'Was it fun? '+(f.fun?f.fun+' out of 5 ('+FB_FUN[f.fun-1]+')':'no answer'),'What confused you? '+(f.text.trim()||'no answer'),'Would you play again? '+(f.again==null?'no answer':FB_AGAIN[f.again]),
-  'Screen: '+innerWidth+' x '+innerHeight,'','Game log:',logShort()].join('\n')}
+  'Sent from: '+where,'Screen: '+innerWidth+' x '+innerHeight,'',log].join('\n').trim()}
 function fbSync(){const f=fbState();document.querySelectorAll('#modal [data-act="fbfun"]').forEach(b=>{const on=+b.dataset.arg===f.fun;b.classList.toggle('primary',on);b.setAttribute('aria-pressed',on)});
   document.querySelectorAll('#modal [data-act="fbagain"]').forEach(b=>{const on=f.again!=null&&+b.dataset.arg===f.again;b.classList.toggle('primary',on);b.setAttribute('aria-pressed',on)});
   $('fbWord').textContent=f.fun?FB_FUN[f.fun-1]:'1 is not fun, 5 is loved it';$('fbAll').textContent=fbText()}
-function openFeedback(){const f=fbState(),share=!!navigator.share;ui.modal='feedback';
+// the game waits while this is open, then carries on where it was
+function openFeedback(){const f=fbState(),share=!!navigator.share;ui.fbFrom=ui.modal;ui.modal='feedback';if(TUT.on&&!TUT.paused){TUT.paused=true;ui.fbTut=true}
   modal('<div class="mhead"><h3>Send feedback</h3>'+btn('fbback','Back')+'</div><div class="fb">'+
    '<p id="fbQ1"><b>Was it fun?</b> <span class="kbd" id="fbWord"></span></p><div class="fbrow" role="group" aria-labelledby="fbQ1">'+FB_FUN.map((w,i)=>'<button class="btn" data-act="fbfun" data-arg="'+(i+1)+'" aria-label="'+(i+1)+', '+w+'">'+(i+1)+'</button>').join('')+'</div>'+
    '<p><label for="fbTxt"><b>What confused you?</b></label></p><textarea id="fbTxt" rows="3" maxlength="1500" placeholder="A rule, a card, a button, anything">'+esc(f.text)+'</textarea>'+
@@ -1550,7 +1560,7 @@ function onAct(act,arg){const G=Engine.G;if(G&&ui.started&&TURN_ACTS.includes(ac
   case'menu':if(TUT.on){tutStop();break}openMenu();break;case'newgame':if(TUT.on){tutStop();break}forceClose();openMenu();break;
   case'tutorial':tutStart(false,'basic');break;case'tutwatch':tutStart(true,'basic');break;case'tutadv':tutStart(TUT.on&&TUT.watch,'adv');break;case'tutagain':tutStart(TUT.watch,TUT.lesson);break;case'tutnext':tutNext();break;case'tutquit':tutStop(arg);break;
   case'tutpause':TUT.paused=!TUT.paused;if(!TUT.paused&&TUT.resume){const f=TUT.resume;TUT.resume=null;f()}render();break;case'tuttake':TUT.watch=false;TUT.paused=false;TUT.resume=null;TUT.tok++;tutRun();break;
-  case'fullmenu':ui.fullMenu=true;openMenu();break;case'feedback':openFeedback();break;case'fbback':ui.modal=null;showGameOver();break;case'fbfun':fbState().fun=+arg;fbSync();break;case'fbagain':fbState().again=+arg;fbSync();break;case'fbshare':fbShare();break;case'fbcopy':fbCopy();break;
+  case'fullmenu':ui.fullMenu=true;openMenu();break;case'feedback':openFeedback();break;case'fbback':closeModal();break;case'fbfun':fbState().fun=+arg;fbSync();break;case'fbagain':fbState().again=+arg;fbSync();break;case'fbshare':fbShare();break;case'fbcopy':fbCopy();break;
   case'firstgame':case'start':{const f1=act==='firstgame',val=(id,d)=>f1?d:(($(id).value||'').trim()||d);if(!f1){ui.names=[val('n0','Player 1').slice(0,16),val('n1','Player 2').slice(0,16)];saveNames()}
     Object.assign(ui.settings,CLASSIC,Object.fromEntries(KEPT.map(k=>[k,ui.settings[k]])));saveSettings();
     ui.rules=f1?'original':$('mRules').value;try{localStorage.setItem('alp.rules',ui.rules)}catch(e){}

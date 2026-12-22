@@ -21,7 +21,7 @@ You can play against the computer or pass one device between two people. The com
 
 ## Playtesting
 
-When a game ends, choose **Send feedback** and answer three short questions. Your device's share menu then opens with your answers, the game's log and your screen size, and you choose who gets it. You can read all of it before you send it.
+Choose **Feedback** (💬) on the start screen, during a game or when it ends, and answer three short questions. Your device's share menu then opens with your answers, the log of your current or last game and your screen size, and you choose who gets it. You can read all of it before you send it.
 
 The version number is on the start screen and in every log.
 
