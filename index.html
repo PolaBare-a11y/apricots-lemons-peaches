@@ -125,9 +125,11 @@ aside h3,.modal h3{font:800 18px/1.1 "Baloo 2",sans-serif;margin:4px 0 8px}
 .eye{position:absolute;left:50%;bottom:-12px;transform:translate(-50%,-50%);font:800 9.5px/1 Nunito,sans-serif;background:#2b1b06;color:var(--apricot);padding:3px 5px;border-radius:5px;white-space:nowrap;z-index:2}
 .card.def .eye{transform:translate(-50%,-50%) rotate(-90deg);bottom:auto;top:50%;left:calc(100% + 4px)}
 .slot.life .card.revealed .face{box-shadow:0 0 0 3px var(--lemon),0 2px 8px rgba(0,0,0,.5)}
-.str{position:absolute;right:-6px;bottom:-6px;min-width:24px;height:24px;border-radius:12px;background:#1b1b1b;color:var(--lemon);font:800 12px/24px Nunito,sans-serif;text-align:center;padding:0 5px;z-index:4;box-shadow:0 0 0 2px var(--lemon)}
+/* on small cards the strength badge moves out to the side, so it never covers the card's name strip */
+.str{position:absolute;right:clamp(-17px,calc(var(--ch)*.4 - 52px),-6px);bottom:-6px;min-width:24px;height:24px;border-radius:12px;background:#1b1b1b;color:var(--lemon);font:800 12px/24px Nunito,sans-serif;text-align:center;padding:0 5px;z-index:4;box-shadow:0 0 0 2px var(--lemon)}
+.card.def .str{right:-6px}
 .str.boost{background:var(--apricot);color:#2b1300;box-shadow:0 0 0 2px #fff3}
-.fuse{position:absolute;right:-6px;bottom:22px;white-space:nowrap;background:var(--apricot);color:#2b1300;font:800 10.5px/1 Nunito,sans-serif;padding:4px 6px;border-radius:7px;z-index:4}
+.fuse{position:absolute;right:-6px;bottom:max(22px,calc(var(--ch)*.29));white-space:nowrap;background:var(--apricot);color:#2b1300;font:800 10.5px/1 Nunito,sans-serif;padding:4px 6px;border-radius:7px;z-index:4}
 .tired{position:absolute;left:-6px;top:6px;background:#2a2a2a;color:#ddd;font:700 9.5px/1 Nunito,sans-serif;padding:3px 5px;border-radius:5px;z-index:4}
 .card.flipin .inner{transition-duration:.65s}
 /* bar + hand */
@@ -435,7 +437,7 @@ const RANKAB={1:'search',2:'flip',3:'mirror',11:'kamikaze',12:'fusion',13:'ladde
 function rl(r){return r===1?'A':r===11?'J':r===12?'Q':r===13?'K':String(r)}
 function parseCard(cid){const s=cid.slice(-1),r=cid.slice(0,-1);return{rank:r==='A'?1:r==='J'?11:r==='Q'?12:r==='K'?13:+r,suit:s}}
 
-const VERSION='1.5';// shown on the start screen and in every log: raise it with every change to the game
+const VERSION='1.6';// shown on the start screen and in every log: raise it with every change to the game
 const DEFAULTS={theme:'auto',lifeJack10:false,secondWind:false,handSwap:false,oweLock:false,upWait:'none',aceHidden:true,jackBeatsMirror:false,twoFaceUp:false,jackTrade:'off',speed:'normal',firstLifeSafe:false,mirrorAim:'mirrorLane',mirror2:'straight',retreat:false,mustAttack:false,twoRevealLife:false,setupTraps:false,lifeLossDraw:0,mirrorDiagonal:false,trapsSpent:false,queenNoAction:false,postDeploy:'traps',handNoChain:false,noPictureFusion:false,fusionEndsOnHit:false,showHelp:false,ladderCap:0,ladderBase:false,ladderEndsFusion:false,aceNoKing:false,ladderPierce:false,noFrontOverflow:false,reflectOverflow:false,switchUsesLane:false,jackAttackDies:false,catchUpDraw:false,handAttack:false,laneOnly:false,rows:false,firstTurn:'free',attackFirst:true,twoAttacks:true,switchEndsTurn:true,fusionKeep:false,lifePoints:0,lpDamage:'strength',lpOverflow:true,lpLadder:3,lpCap:0,mirrorChain:true,mirrorFromHand:true,setupFaceDown:true,pairFusion:true,chainCap:15,chainUncapped:true,deployAttack:false,queenSoldier:false,jackOffensive:false,jackFront:'ask',lifeAbility:'ask',defendFromHand:false,lifeCombat:'destroy',ladderReflect:'yes',ladderLane:'same',courtStrength:'10',actionsPerTurn:'many',twoTargets:'any',modeSwitch:true,aceAce:true,deckOut:'none'};
 const ORIGINAL={handSwap:'queen',oweLock:true,upWait:'card',jackBeatsMirror:true,twoFaceUp:true,jackTrade:'dies',mirrorAim:'angle',mirror2:'angle',retreat:'defence',mustAttack:'second',twoRevealLife:true,lifeCombat:'compare',setupTraps:true,mirrorDiagonal:true,trapsSpent:true,queenNoAction:true,pairFusion:false,fusionKeep:false,lifePoints:0,rows:false,deckOut:'reshuffle',deployAttack:true};// the game as remembered: 2 Life cards each
 const CLASSIC={postDeploy:'none',fusionEndsOnHit:true,reflectOverflow:true,firstTurn:'one',ladderPierce:true,fusionKeep:true,catchUpDraw:false,laneOnly:false,switchUsesLane:true,jackAttackDies:true,handAttack:true,catchUpDraw:false,rows:true,queenSoldier:true,lifePoints:40,lpDamage:'strength',lpOverflow:true,lpLadder:3,mirrorChain:true,mirrorFromHand:false,chainCap:15,setupFaceDown:true,pairFusion:true,attackFirst:true,twoAttacks:true,switchEndsTurn:true,deckOut:'reshuffle'};
