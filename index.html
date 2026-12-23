@@ -438,7 +438,7 @@ const RANKAB={1:'search',2:'flip',3:'mirror',11:'kamikaze',12:'fusion',13:'ladde
 function rl(r){return r===1?'A':r===11?'J':r===12?'Q':r===13?'K':String(r)}
 function parseCard(cid){const s=cid.slice(-1),r=cid.slice(0,-1);return{rank:r==='A'?1:r==='J'?11:r==='Q'?12:r==='K'?13:+r,suit:s}}
 
-const VERSION='1.7';// shown on the start screen and in every log: raise it with every change to the game
+const VERSION='1.8';// shown on the start screen and in every log: raise it with every change to the game
 const DEFAULTS={theme:'auto',lifeJack10:false,secondWind:false,handSwap:false,oweLock:false,upWait:'none',aceHidden:true,jackBeatsMirror:false,twoFaceUp:false,jackTrade:'off',speed:'normal',firstLifeSafe:false,mirrorAim:'mirrorLane',mirror2:'straight',retreat:false,mustAttack:false,twoRevealLife:false,setupTraps:false,lifeLossDraw:0,mirrorDiagonal:false,trapsSpent:false,queenNoAction:false,postDeploy:'traps',handNoChain:false,noPictureFusion:false,fusionEndsOnHit:false,showHelp:false,ladderCap:0,ladderBase:false,ladderEndsFusion:false,aceNoKing:false,ladderPierce:false,noFrontOverflow:false,reflectOverflow:false,switchUsesLane:false,jackAttackDies:false,catchUpDraw:false,handAttack:false,laneOnly:false,rows:false,firstTurn:'free',attackFirst:true,twoAttacks:true,switchEndsTurn:true,fusionKeep:false,lifePoints:0,lpDamage:'strength',lpOverflow:true,lpLadder:3,lpCap:0,mirrorChain:true,mirrorFromHand:true,setupFaceDown:true,pairFusion:true,chainCap:15,chainUncapped:true,deployAttack:false,queenSoldier:false,jackOffensive:false,jackFront:'ask',lifeAbility:'ask',defendFromHand:false,lifeCombat:'destroy',ladderReflect:'yes',ladderLane:'same',courtStrength:'10',actionsPerTurn:'many',twoTargets:'any',modeSwitch:true,aceAce:true,deckOut:'none'};
 const ORIGINAL={handSwap:'queen',oweLock:true,upWait:'card',jackBeatsMirror:true,twoFaceUp:true,jackTrade:'dies',mirrorAim:'angle',mirror2:'angle',retreat:'defence',mustAttack:'second',twoRevealLife:true,lifeCombat:'compare',setupTraps:true,mirrorDiagonal:true,trapsSpent:true,queenNoAction:true,pairFusion:false,fusionKeep:false,lifePoints:0,rows:false,deckOut:'reshuffle',deployAttack:true};// the game as remembered: 2 Life cards each
 const CLASSIC={postDeploy:'none',fusionEndsOnHit:true,reflectOverflow:true,firstTurn:'one',ladderPierce:true,fusionKeep:true,catchUpDraw:false,laneOnly:false,switchUsesLane:true,jackAttackDies:true,handAttack:true,catchUpDraw:false,rows:true,queenSoldier:true,lifePoints:40,lpDamage:'strength',lpOverflow:true,lpLadder:3,mirrorChain:true,mirrorFromHand:false,chainCap:15,setupFaceDown:true,pairFusion:true,attackFirst:true,twoAttacks:true,switchEndsTurn:true,deckOut:'reshuffle'};
@@ -1019,14 +1019,22 @@ const HARD=(function(){
     for(const l of[0,1]){const f=P.front[l],lf=P.life[l],trap=x=>x&&!x.revealed&&[2,3].includes(rk(x.cid));// moving a hidden 2 or 3 up shows the trap and leaves a weak attacker
       if(f&&!(f.mode==='defence'&&f.deployedTurn===g.turn)&&!(f.mode==='attack'&&Engine.isPublic({p,zone:'front',lane:l}))&&!(f.mode==='defence'&&trap(f)))L.push(['switchMode',p,l]);if(!(g.settings.rows&&trap(lf)))L.push(['promote',p,l]);const fr=new Set();for(const f of P.hand){if(fr.has(rk(f)))continue;fr.add(rk(f));L.push(['playPair',p,l,f])}
       if(!Engine.canAttackWith(p,l))Engine.targetsFrom(p,l).forEach(t=>L.push(['attack',p,l,t.lane]))}
+    // Original: multi-step Ladder plays (place a card, fuse it, climb), so a finishing Ladder isn't missed because the playout wouldn't follow it up
+    if(!g.settings.lifePoints&&!g.attackDone){const O=g.players[1-p],K=P.hand.find(c=>rk(c)===13),Q=P.hand.find(c=>rk(c)===12);
+      if(K)for(const l of[0,1]){if(!O.life[l])continue;const f=P.front[l],ready=f&&!Engine.canAttackWith(p,l);
+        const fuels=Q?[...new Map(P.hand.filter(c=>rk(c)>=4&&rk(c)<=10).map(c=>[rk(c),c])).values()]:[];
+        if(ready&&f.mode==='attack'){fuels.forEach(x=>L.push(['combo',[['playQueen',p,Q,l,x],['playKing',p,K,l,l]]]))}
+        if(!f){const sr=new Set();for(const c of P.hand){const r=rk(c);if(c===K||c===Q||sr.has(r)||!Engine.canFront(c)||[2,3].includes(r))continue;sr.add(r);
+          L.push(['combo',[['deploy',p,c,l,'attack'],['playKing',p,K,l,l]]]);
+          if(r>=4&&r<=10)fuels.filter(x=>x!==c).forEach(x=>L.push(['combo',[['deploy',p,c,l,'attack'],['playQueen',p,Q,l,x],['playKing',p,K,l,l]]]))}}}}
     return L}
-  const apply=m=>m[0]==='end'?{ok:true}:Engine[m[0]](...m.slice(1));
+  const apply=m=>{if(m[0]==='end')return{ok:true};if(m[0]==='combo'){let r={ok:true};for(const s of m[1]){r=Engine[s[0]](...s.slice(1));if(!r.ok||Engine.G.phase!=='play')break}return r}return Engine[m[0]](...m.slice(1))};
   function finishTurn(st,p){let gen=AI.turn(p,PO,0);for(let k=0;k<300&&st.phase==='play'&&st.active===p;k++){if(st.pending){AI.decide();continue}const r=gen.next();if(r.done){if(st.phase==='play'&&!st.pending&&st.active===p)Engine.endTurn(p);break}}}
   function playout(st,p,cap){const t0=st.turn;let gen=null,gt=-1;
     for(let k=0;k<4000&&st.phase!=='over'&&st.turn<t0+cap;k++){if(st.pending){AI.decide();continue}const q=st.active;
       if(!gen||gt!==st.turn){gen=AI.turn(q,PO,0);gt=st.turn}const r=gen.next();if(r.done){gen=null;if(st.phase==='play'&&!st.pending&&st.active===q)Engine.endTurn(q)}}
-    // a loss that comes later still scores a little, so a losing computer keeps fighting for time instead of playing at random
-    if(st.phase==='over')return st.winner===p?1:st.winner===1-p?0.12*Math.min(1,(st.turn-t0)/cap):0.5;
+    // a loss that comes later still scores a little, so a losing computer keeps fighting for time instead of playing at random; a win now beats a win later
+    if(st.phase==='over')return st.winner===p?1-0.06*Math.min(1,(st.turn-t0)/cap):st.winner===1-p?0.12*Math.min(1,(st.turn-t0)/cap):0.5;
     // not finished: life first, then cards (in hand and on the table), so it doesn't burn its hand for nothing
     const a=Engine.lives(p),b=Engine.lives(1-p),cards=q=>{const P=st.players[q];return P.hand.length+[0,1].filter(l=>P.front[l]).length+[0,1].filter(l=>P.life[l]).length};
     return Math.max(0.15,Math.min(0.95,0.5+(a-b)/60+0.015*(cards(p)-cards(1-p))))}
@@ -1043,13 +1051,17 @@ const HARD=(function(){
       const at=legal.filter(m=>m[0]==='attack');if(at.length>1&&at.every(sure)){const lo=Math.min(...at.map(m=>Engine.strengthOf({p,zone:'front',lane:m[2]})));
         for(let i=legal.length-1;i>=0;i--)if(legal[i][0]==='attack'&&Engine.strengthOf({p,zone:'front',lane:legal[i][2]})>lo)legal.splice(i,1)}}// if every attack loses, only consider losing the cheapest card
     if(legal.length===1)return legal[0];
+    {const cand=legal.filter(m=>['attack','playKing','combo'].includes(m[0]));if(cand.length){const wins=cand.map(()=>0),R=8;
+      for(let r=0;r<R;r++){const det=determinize(structuredClone(base),p);det.fx=[];det.log=det.log.slice(-3);
+        cand.forEach((m,i)=>{const st=structuredClone(det);const sv=Engine._sim(st);try{if(apply(m).ok&&st.phase==='over'&&st.winner===p)wins[i]++}catch(e){}finally{Engine._restore(sv)}})}
+      const bw=Math.max(...wins);if(bw>=R*0.7)return cand[wins.indexOf(bw)]}}// a move that wins on the spot on most imagined tables: take it
     const K=opt.k??0,ms=opt.ms??1200,t0=Date.now(),sum=legal.map(()=>0),n=legal.map(()=>0);
     for(let r=0;;r++){if(K?r>=K:(r>=3&&Date.now()-t0>ms)||r>=40)break;
       const det=determinize(structuredClone(base),p);det.fx=[];det.log=det.log.slice(-3);
       legal.forEach((m,i)=>{const v=trial(det,m,p,cap);if(v!=null){sum[i]+=v;n[i]++}})}
     let bi=0,bv=-1;legal.forEach((m,i)=>{if(!n[i])return;const v=sum[i]/n[i]+(m[0]==='end'?-0.002:0);if(v>bv){bv=v;bi=i}});return legal[bi]}
   function* turn(p,opt){for(let k=0;k<20;k++){const g=Engine.G;if(g.phase!=='play'||g.active!==p)return;if(g.pending){yield 'wait';continue}
-      const m=best(p,opt);if(m[0]==='end')return;const r=apply(m);if(!r.ok)return;yield m[0]}
+      const m=best(p,opt);if(m[0]==='end')return;if(m[0]==='combo'){for(const s of m[1]){const g2=Engine.G;if(g2.phase!=='play'||g2.active!==p)return;while(Engine.G.pending)yield 'wait';const r=Engine[s[0]](...s.slice(1));if(!r.ok)return;yield s[0]}continue}const r=apply(m);if(!r.ok)return;yield m[0]}
     yield* AI.forced()}
   return{turn,best,moves}})();
 
