@@ -19,6 +19,8 @@ On a first visit, the start screen offers a short lesson and then a game against
 
 You can play against the computer or pass one device between two people. The computer has five characters: Peachy (easy), Mellow Apricot (cautious), Fruit Salad (balanced), Zesty (aggressive) and Sour Lemon (hard).
 
+When a game ends, **Review my game** picks out up to three moments: wins you missed, stronger moves, and attacks that were just unlucky. It judges you only on the cards you could see, and it runs in your browser.
+
 ## Playtesting
 
 Choose **Feedback** (💬) on the start screen, during a game or when it ends, and answer three short questions. **Send feedback** then sends your answers, the log of your current or last game and your screen size to a private sheet that only the game's maker reads. The log includes the player names you typed. You can read all of it before you send it, and nothing is sent until you tap the button. If sending fails, you can share or copy it instead.
