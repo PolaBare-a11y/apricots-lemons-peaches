@@ -113,11 +113,7 @@ aside h3,.modal h3{font:800 18px/1.1 "Baloo 2",sans-serif;margin:4px 0 8px}
 .pips{position:absolute;inset:14% 23%}
 .pips span{position:absolute;transform:translate(-50%,-50%);font-size:calc(var(--cw)*.18);line-height:1}
 .pips span.rot{transform:translate(-50%,-50%) rotate(180deg)}
-.ace{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw)*.55)}
-.court{position:absolute;inset:15% 17%;border-radius:6px;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(45deg,rgba(247,223,76,.28) 0 4px,rgba(246,160,77,.2) 4px 8px)}
-.cframe{display:flex;flex-direction:column;align-items:center;line-height:.85}
-.cframe b{font-size:calc(var(--cw)*.42);font-weight:700}
-.cframe i{font-style:normal;font-size:calc(var(--cw)*.24)}
+.art{position:absolute;left:11%;width:78%;top:17%;height:auto;overflow:visible}.art.spent{filter:grayscale(1);opacity:.55}
 .rib{position:absolute;left:0;right:0;bottom:16%;text-align:center;font:800 calc(var(--cw)*.105)/1.4 Nunito,sans-serif;background:var(--lemon);color:#3a2f00;text-transform:uppercase;letter-spacing:.02em}
 .rib.spent{background:#b9b3a6;color:#3d3a33;text-decoration:line-through}
 .back{background:#f4a259}
@@ -439,7 +435,7 @@ const RANKAB={1:'search',2:'flip',3:'mirror',11:'kamikaze',12:'fusion',13:'ladde
 function rl(r){return r===1?'A':r===11?'J':r===12?'Q':r===13?'K':String(r)}
 function parseCard(cid){const s=cid.slice(-1),r=cid.slice(0,-1);return{rank:r==='A'?1:r==='J'?11:r==='Q'?12:r==='K'?13:+r,suit:s}}
 
-const VERSION='1.4';// shown on the start screen and in every log: raise it with every change to the game
+const VERSION='1.5';// shown on the start screen and in every log: raise it with every change to the game
 const DEFAULTS={theme:'auto',lifeJack10:false,secondWind:false,handSwap:false,oweLock:false,upWait:'none',aceHidden:true,jackBeatsMirror:false,twoFaceUp:false,jackTrade:'off',speed:'normal',firstLifeSafe:false,mirrorAim:'mirrorLane',mirror2:'straight',retreat:false,mustAttack:false,twoRevealLife:false,setupTraps:false,lifeLossDraw:0,mirrorDiagonal:false,trapsSpent:false,queenNoAction:false,postDeploy:'traps',handNoChain:false,noPictureFusion:false,fusionEndsOnHit:false,showHelp:false,ladderCap:0,ladderBase:false,ladderEndsFusion:false,aceNoKing:false,ladderPierce:false,noFrontOverflow:false,reflectOverflow:false,switchUsesLane:false,jackAttackDies:false,catchUpDraw:false,handAttack:false,laneOnly:false,rows:false,firstTurn:'free',attackFirst:true,twoAttacks:true,switchEndsTurn:true,fusionKeep:false,lifePoints:0,lpDamage:'strength',lpOverflow:true,lpLadder:3,lpCap:0,mirrorChain:true,mirrorFromHand:true,setupFaceDown:true,pairFusion:true,chainCap:15,chainUncapped:true,deployAttack:false,queenSoldier:false,jackOffensive:false,jackFront:'ask',lifeAbility:'ask',defendFromHand:false,lifeCombat:'destroy',ladderReflect:'yes',ladderLane:'same',courtStrength:'10',actionsPerTurn:'many',twoTargets:'any',modeSwitch:true,aceAce:true,deckOut:'none'};
 const ORIGINAL={handSwap:'queen',oweLock:true,upWait:'card',jackBeatsMirror:true,twoFaceUp:true,jackTrade:'dies',mirrorAim:'angle',mirror2:'angle',retreat:'defence',mustAttack:'second',twoRevealLife:true,lifeCombat:'compare',setupTraps:true,mirrorDiagonal:true,trapsSpent:true,queenNoAction:true,pairFusion:false,fusionKeep:false,lifePoints:0,rows:false,deckOut:'reshuffle',deployAttack:true};// the game as remembered: 2 Life cards each
 const CLASSIC={postDeploy:'none',fusionEndsOnHit:true,reflectOverflow:true,firstTurn:'one',ladderPierce:true,fusionKeep:true,catchUpDraw:false,laneOnly:false,switchUsesLane:true,jackAttackDies:true,handAttack:true,catchUpDraw:false,rows:true,queenSoldier:true,lifePoints:40,lpDamage:'strength',lpOverflow:true,lpLadder:3,mirrorChain:true,mirrorFromHand:false,chainCap:15,setupFaceDown:true,pairFusion:true,attackFirst:true,twoAttacks:true,switchEndsTurn:true,deckOut:'reshuffle'};
@@ -1087,14 +1083,63 @@ const vsAI=()=>ui.ai[0]||ui.ai[1];const classic=()=>!!(Engine.G&&Engine.G.settin
 function saveNames(){try{localStorage.setItem('alp.names',JSON.stringify(ui.names))}catch(e){}}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Fruit pictures for the six action cards. Each is an SVG in a 100 x 100 box, with the top-left corner left clear for the card's number.
+const CARDART=(()=>{
+const O='#5a2e0c',st='stroke="'+O+'" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"';
+const n=v=>+v.toFixed(1);
+const at=(x,y,r,s,g)=>'<g transform="translate('+x+' '+y+') rotate('+r+') scale('+s+')">'+g+'</g>';
+const shade=(r,c)=>{const p=a=>n(r*Math.cos(a))+' '+n(r*Math.sin(a));return '<path d="M'+p(-.6)+'A'+r+' '+r+' 0 0 1 '+p(2.3)+'A'+n(r*1.3)+' '+n(r*1.3)+' 0 0 0 '+p(-.6)+'Z" fill="'+c+'"/>'};
+const leaf='<path d="M1 -26Q4 -42 22 -40Q19 -26 1 -26Z" fill="#5fae3a" '+st+'/><path d="M0 -24V-31" fill="none" '+st+'/>';
+const apricot=leaf+'<circle r="27" fill="#f6a04d"/>'+shade(26,'#e07f28')+'<circle r="27" fill="none" '+st+'/><path d="M-18 -9Q-14 -18 -5 -20" fill="none" stroke="#ffd9a8" stroke-width="4.5" stroke-linecap="round"/>';
+const LEM='M-37 0C-31 -5 -28 -25 0 -25C28 -25 31 -6 37 -2Q41 1 37 4C31 7 27 25 0 25C-28 25 -31 7 -37 5Q-41 2 -37 0Z';
+const lemon='<path d="'+LEM+'" fill="#f9dd35"/><path d="M36 4C31 7 27 25 0 25C-14 25 -22 20 -27 14C-6 20 18 16 28 -12Q33 -4 37 -2Q40 1 36 4Z" fill="#e0b412"/><path d="'+LEM+'" fill="none" '+st+'/><path d="M-23 -9Q-17 -17 -7 -18" fill="none" stroke="#fff6b0" stroke-width="4.5" stroke-linecap="round"/>';
+const PCH='M0 -23C9 -31 31 -26 31 -2C31 18 14 29 0 29C-14 29 -31 18 -31 -2C-31 -26 -9 -31 0 -23Z';
+const crown=(x,y,r,s)=>at(x,y,r,s,'<path d="M-17 0L-21 -20L-9 -10L0 -25L9 -10L21 -20L17 0Z" fill="#ffc928" '+st+'/><circle cx="0" cy="-7" r="3.2" fill="#d92f45"/>');
+const eye=(x,y,r,px,py)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#fff" stroke="'+O+'" stroke-width="2.6"/><circle cx="'+(x+px)+'" cy="'+(y+py)+'" r="'+n(r*.5)+'" fill="#2b1407"/>';
+const line=(d,w)=>'<path d="'+d+'" fill="none" stroke="#2b1407" stroke-width="'+(w||3.4)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+// a fat outlined arrow along a path; the head sits at (x,y) and points along angle r
+const arrow=(d,x,y,r,w,c)=>'<path d="'+d+'" fill="none" stroke="'+O+'" stroke-width="'+(w+6)+'" stroke-linejoin="round"/>'+at(x,y,r,w/7,'<path d="M-2 -12L15 0L-2 12Z" fill="'+c+'" '+st+'/>')+'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round"/>';
+const burst=(rs,k,c,rot)=>'<path d="M'+rs.map((r,i)=>{const a=i*2*Math.PI/rs.length+rot;return n(50+r*k*Math.cos(a))+' '+n(52+r*k*Math.sin(a))}).join('L')+'Z" fill="'+c+'" '+(k===1?st:'')+'/>';
+const J=[52,33,46,32,55,34,47,31,54,34,46,32,53,33,47,31,55,33];
+const art={
+search:(()=>{const c=(x,y,r,f)=>at(x,y,r,1,'<rect x="-13" y="-18" width="26" height="36" rx="4" fill="#fffdf7" '+st+'/>'+'<path d="M0 -13L6 -5L0 3L-6 -5Z" fill="'+(f||'#d92f45')+'"/>');
+ const star=at(74,25,12,1,'<path d="M0 -27L6 -20L15 -23L17 -14L26 -10L21 0L26 10L17 14L15 23L6 20L0 27L-6 20L-15 23L-17 14L-26 10L-21 0L-26 -10L-17 -14L-15 -23L-6 -20Z" fill="#ffe25a"/>');
+ return star+line('M61 58L71 44',5)+at(74,27,12,.95,'<rect x="-13" y="-18" width="26" height="36" rx="4" fill="#fffdf7" '+st+'/><path d="M0 9C-14 -1 -7 -11 0 -4C7 -11 14 -1 0 9Z" fill="#d92f45"/>')
+ +at(42,55,-6,.98,apricot+eye(-6,-4,7.5,3,-3)+eye(11,-4,7.5,3,-3)+'<path d="M-6 8H14Q12 19 4 19Q-5 19 -6 8Z" fill="#7a1f12" stroke="#2b1407" stroke-width="2.8" stroke-linejoin="round"/>')
+ +c(14,82,-38,'#2b1407')+c(86,82,34,'#d92f45')+c(34,86,14)+c(66,85,-16,'#2b1407')+c(50,91,84,'#2b1407')})(),
+flip:arrow('M13 62A39 39 0 0 1 72 17',74,18,32,8,'#1fa79a')+arrow('M87 42A39 39 0 0 1 28 87',26,86,212,8,'#1fa79a')
+ +at(50,52,158,.86,apricot+eye(-9,-2,7.5,0,-3)+eye(10,-2,7.5,0,-3)+'<ellipse cx="0" cy="13" rx="6" ry="6.5" fill="#7a1f12" stroke="#2b1407" stroke-width="2.6"/>'),
+mirror:'<path d="M38 72L30 95" stroke="'+O+'" stroke-width="16" stroke-linecap="round"/><path d="M38 72L30 95" stroke="#8a55c7" stroke-width="9" stroke-linecap="round"/>'
+ +'<ellipse cx="44" cy="43" rx="34" ry="37" fill="#8a55c7" '+st+'/><ellipse cx="44" cy="43" rx="26" ry="29" fill="#cdeefb" stroke="'+O+'" stroke-width="2.6"/>'
+ +at(44,50,0,.72,'<path d="'+PCH+'" fill="#ff9e8c"/><path d="M31 -2C31 18 14 29 0 29C-9 29 -18 25 -24 17C-2 24 20 14 26 -19Q31 -12 31 -2Z" fill="#e56f5e"/><path d="'+PCH+'" fill="none" '+st+'/><path d="M0 -23Q4 -19 3 -15" fill="none" '+st+'/><path d="M1 -24Q-2 -38 -20 -37Q-17 -24 1 -24Z" fill="#5fae3a" '+st+'/>'
+  +'<path d="M-20 -3H-4Q-5 6 -12 6Q-19 6 -20 -3ZM5 -3H21Q20 6 13 6Q6 6 5 -3Z" fill="#fff" stroke="#2b1407" stroke-width="3"/><circle cx="-8" cy="0" r="3" fill="#2b1407"/><circle cx="17" cy="0" r="3" fill="#2b1407"/>'+line('M-9 15Q4 22 14 11',3.8))
+ +'<path d="M26 30L36 18M25 40L31 33" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>'
+ +arrow('M99 17L87 31',87,31,131,5,'#fff')+arrow('M72 53L85 74',85,74,58,10,'#e2412f'),
+kamikaze:burst(J,1,'#e2331f',.08)+burst(J,.82,'#ff8a1f',.08)+burst(J,.66,'#fff0a0',.08)
+ +at(50,53,-8,.7,lemon+'<path d="M-20 -8L-3 -1Q-4 9 -12 9Q-20 8 -20 -8ZM20 -8L3 -1Q4 9 12 9Q20 8 20 -8Z" fill="#fff" stroke="#2b1407" stroke-width="2.6"/><circle cx="-10" cy="3" r="3" fill="#2b1407"/><circle cx="10" cy="3" r="3" fill="#2b1407"/>'+line('M-23 -12L-2 -2M23 -12L2 -2',5)
+  +'<path d="M-12 20Q0 8 12 20Z" fill="#fff" stroke="#2b1407" stroke-width="3" stroke-linejoin="round"/>'+line('M-4 15V20M4 15V20',2)),
+fusion:'<path d="M50 28C62 18 88 25 88 54C88 80 67 92 50 92L44 78L55 66L44 54L55 42Z" fill="#f9dd35"/><path d="M88 54C88 80 67 92 50 92L48 87C68 84 80 66 81 36Q88 44 88 54Z" fill="#e0b412"/>'
+ +'<path d="M50 28C38 18 12 25 12 54C12 80 33 92 50 92L44 78L55 66L44 54L55 42Z" fill="#ff8fa0"/><path d="M12 54C12 80 33 92 50 92L47 85C32 83 20 72 16 40Q12 46 12 54Z" fill="#e3647c"/>'
+ +'<path d="M50 28C62 18 88 25 88 54C88 80 67 92 50 92C33 92 12 80 12 54C12 25 38 18 50 28Z" fill="none" '+st+'/><path d="M50 28L55 42L44 54L55 66L44 78L50 92" fill="none" '+st+'/>'
+ +line('M22 53Q30 61 38 53M22 55L18 59M29 58L28 63M36 56L39 60')+eye(70,54,8,-2,0)+line('M64 45L60 40M71 43V37M78 46L82 41',3)+line('M36 71Q49 81 65 70',3.8)
+ +crown(50,27,0,1.05)
+ +'<circle cx="86" cy="84" r="12.5" fill="#e0348b" '+st+'/><path d="M86 77V91M79 84H93" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/>',
+ladder:(()=>{let b='<path d="M56 50H97V98H56Z" fill="#4f9a48" '+st+'/><path d="M52 43H101V53H52Z" fill="#79c063" '+st+'/><path d="M56 68H97M56 83H97M77 53V68M67 68V83M87 68V83M77 83V98" stroke="'+O+'" stroke-width="2.6"/>';
+ const L=[14,97,42,26],R=[33,99,60,31],p=(A,t)=>n(A[0]+(A[2]-A[0])*t)+' '+n(A[1]+(A[3]-A[1])*t);
+ const rails='M'+p(L,0)+'L'+p(L,1)+'M'+p(R,0)+'L'+p(R,1),rungs=[.12,.31,.5,.69].map(t=>'M'+p(L,t)+'L'+p(R,t)).join('');
+ b+='<g fill="none" stroke-linecap="round"><path d="'+rungs+rails+'" stroke="'+O+'" stroke-width="11"/><path d="'+rungs+'" stroke="#d99a4e" stroke-width="5"/><path d="'+rails+'" stroke="#f0b869" stroke-width="5"/></g>';
+ b+=line('M70 40L80 45M44 45L36 54',4.6);
+ return b+at(58,33,-20,.72,lemon+eye(0,-4,7.5,3,0)+eye(18,-4,7.5,3,0)+line('M0 10Q11 19 22 8',3.8))+crown(50,17,-20,.72)})()
+};
+return art})();
+const artHTML=(ab,used)=>'<svg class="art'+(used?' spent':'')+'" viewBox="0 0 100 100" aria-hidden="true">'+CARDART[ab]+'</svg>';
 const PIPS={2:[[50,8],[50,92]],3:[[50,8],[50,50],[50,92]],4:[[22,8],[78,8],[22,92],[78,92]],5:[[22,8],[78,8],[50,50],[22,92],[78,92]],
  6:[[22,8],[78,8],[22,50],[78,50],[22,92],[78,92]],7:[[22,8],[78,8],[50,29],[22,50],[78,50],[22,92],[78,92]],8:[[22,8],[78,8],[50,29],[22,50],[78,50],[50,71],[22,92],[78,92]],
  9:[[22,8],[78,8],[22,36],[78,36],[50,50],[22,64],[78,64],[22,92],[78,92]],10:[[22,8],[78,8],[50,22],[22,36],[78,36],[22,64],[78,64],[50,78],[22,92],[78,92]]};
 const BACK='<div class="back"><div class="bk"></div></div>';
-function faceHTML(cid,used){const c=parseCard(cid),red=c.suit==='H'||c.suit==='D',r=rl(c.rank),s=SYM[c.suit];let mid;
-  if(c.rank>=2&&c.rank<=10)mid='<div class="pips">'+PIPS[c.rank].map(([x,y])=>'<span'+(y>55?' class="rot"':'')+' style="left:'+x+'%;top:'+y+'%">'+s+'</span>').join('')+'</div>';
-  else if(c.rank===1)mid='<div class="ace">'+s+'</div>';else mid='<div class="court"><div class="cframe"><b>'+r+'</b><i>'+s+'</i></div></div>';
-  const ab=RANKAB[c.rank];const rib=ab?'<div class="rib'+(used?' spent':'')+'">'+(used?'Spent':RIB[ab])+'</div>':'';
+function faceHTML(cid,used){const c=parseCard(cid),red=c.suit==='H'||c.suit==='D',r=rl(c.rank),s=SYM[c.suit],ab=RANKAB[c.rank];
+  const mid=ab?artHTML(ab,used):'<div class="pips">'+PIPS[c.rank].map(([x,y])=>'<span'+(y>55?' class="rot"':'')+' style="left:'+x+'%;top:'+y+'%">'+s+'</span>').join('')+'</div>';
+  const rib=ab?'<div class="rib'+(used?' spent':'')+'">'+(used?'Spent':RIB[ab])+'</div>':'';
   return '<div class="face '+(red?'red':'blk')+'"><div class="idx tl"><b>'+r+'</b><i>'+s+'</i></div>'+mid+'<div class="idx br"><b>'+r+'</b><i>'+s+'</i></div>'+rib+'</div>'}
 function cardHTML(cid,o){o=o||{};const G=Engine.G;
   if(o.show==='back')return '<div class="card backonly '+(o.cls||'')+'" data-k="'+o.key+'" aria-label="Face-down card">'+BACK+(o.extra||'')+'</div>';
